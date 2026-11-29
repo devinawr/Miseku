@@ -26,7 +26,7 @@ class BalanceTransaction extends Model
     }
 
     public const CATEGORY_LABELS = [
-        'hold' => 'Dana ditahan', 'release' => 'Dana dilepas', 'forfeiture' => 'DP/dana hangus ke artis',
+        'hold' => 'Dana ditahan', 'release' => 'Dana dilepas', 'forfeiture' => 'Dana hangus ke artis',
         'refund' => 'Refund ke pembeli', 'withdrawal' => 'Penarikan',
     ];
 

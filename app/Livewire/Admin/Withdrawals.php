@@ -59,6 +59,7 @@ class Withdrawals extends Component
         $totals = [
             'available' => $sumCents(fn ($r) => (float) $r['profile']->available_balance),
             'held' => $sumCents(fn ($r) => (float) $r['profile']->held_balance),
+            'waiting_settlement' => $sumCents(fn ($r) => $r['eligibility']['waiting_settlement']),
             'eligible' => $sumCents(fn ($r) => $r['eligibility']['eligible']),
             'pending' => $sumCents(fn ($r) => $r['eligibility']['pending_withdrawal']),
         ];

@@ -43,7 +43,7 @@
     @endif
     @if ($shippingLive)
         <div>
-            <label class="block"><span class="ms-label">Kecamatan / kelurahan untuk ongkir</span>
+            <label class="block"><span class="ms-label">Kecamatan / kelurahan untuk ongkir @if ($shop)<span class="text-red-600" aria-label="wajib">*</span>@endif</span>
                 @if ($selectedLabel)
                     <input wire:key="{{ $searchProperty }}-selected" type="text" value="{{ $selectedLabel }}" class="ms-input" readonly aria-label="Wilayah terpilih">
                 @else

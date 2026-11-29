@@ -16,7 +16,7 @@
         <div class="ms-card p-5">
             <p class="text-sm text-ink-500">Menunggu 3 hari kerja</p>
             <p class="mt-1 text-2xl font-extrabold text-amber-700"><x-rupiah :value="$eligibility['waiting_settlement']" /></p>
-            <p class="mt-1 text-xs text-ink-500">Dana menunggu setelah pembayaran selesai.</p>
+            <p class="mt-1 text-xs text-ink-500">Dana yang sudah dilepas dan masih menunggu.</p>
         </div>
         <div class="ms-card p-5">
             <p class="text-sm text-ink-500">Saldo tersedia tercatat</p>
