@@ -61,8 +61,11 @@
                 <tbody class="divide-y divide-ink-100">
                     @forelse ($mutations as $m)
                         <tr wire:key="mt-{{ $m->id }}" class="align-middle">
-                            <td class="px-4 py-3 text-xs leading-snug text-ink-500">{{ $m->created_at->translatedFormat('d M Y') }}<br>{{ $m->created_at->format('H:i') }}</td>
-                            <td class="px-4 py-3"><span class="ms-chip whitespace-nowrap {{ $m->mutation_type === 'credit' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">{{ $m->category_label }}</span></td>
+                            <td class="px-4 py-3 text-xs leading-snug text-ink-500">{{ $m->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}<br>{{ $m->created_at->copy()->timezone('Asia/Jakarta')->format('H:i') }} WIB</td>
+                            <td class="px-4 py-3"><span class="ms-chip whitespace-nowrap {{ $m->mutation_type === 'credit' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700' }}">{{ $m->category_label }}</span>
+                                @if ($m->category === 'hold')<span class="mt-1 block text-xs text-ink-500">Ditahan saat itu</span>
+                                @elseif ($m->category === 'release')<span class="mt-1 block text-xs text-ink-500">Dilepas ke saldo</span>@endif
+                            </td>
                             <td class="px-4 py-3 leading-snug">
                                 <span class="text-ink-800">{{ $m->description }}</span>
                                 @if ($m->order)<span class="mt-0.5 block text-xs text-ink-400">{{ $m->order->order_code }}</span>@endif
@@ -85,7 +88,7 @@
                     <li wire:key="w-{{ $w->id }}">
                         <button type="button" wire:click="showWithdrawal({{ $w->id }})" class="-mx-2 block w-[calc(100%+1rem)] rounded-xl px-2 py-2.5 text-left hover:bg-brand-50">
                             <div class="flex items-center justify-between gap-2"><b><x-rupiah :value="$w->amount" /></b><span class="ms-chip whitespace-nowrap {{ $w->status_tone }}">{{ $w->status_label }}</span></div>
-                            <p class="mt-0.5 text-xs text-ink-500">{{ $w->requested_at?->translatedFormat('d M Y H:i') }} · {{ $w->bank_name }} {{ $w->bank_account_number }}</p>
+                            <p class="mt-0.5 text-xs text-ink-500">{{ $w->requested_at?->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }} · {{ $w->bank_name }} {{ $w->bank_account_number }}</p>
                             <p class="mt-0.5 text-xs font-bold text-brand-700">Lihat detail →</p>
                         </button>
                     </li>
@@ -111,12 +114,12 @@
 
                 <dl class="mt-5 grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
                     <dt class="text-ink-500">Rekening tujuan</dt><dd class="font-semibold text-ink-900">{{ $detail->bank_name }} {{ $detail->bank_account_number }}</dd>
-                    <dt class="text-ink-500">Diajukan</dt><dd class="text-ink-900">{{ $detail->requested_at?->translatedFormat('d M Y H:i') }}</dd>
+                    <dt class="text-ink-500">Diajukan</dt><dd class="text-ink-900">{{ $detail->requested_at?->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</dd>
                     @if ($detail->processor)
                         <dt class="text-ink-500">Diproses oleh</dt><dd class="text-ink-900">{{ $detail->processor->name }}</dd>
                     @endif
                     @if ($detail->processed_at)
-                        <dt class="text-ink-500">{{ $detail->withdrawal_status === 'rejected' ? 'Ditolak' : 'Ditransfer' }}</dt><dd class="text-ink-900">{{ $detail->processed_at->translatedFormat('d M Y H:i') }}</dd>
+                        <dt class="text-ink-500">{{ $detail->withdrawal_status === 'rejected' ? 'Ditolak' : 'Ditransfer' }}</dt><dd class="text-ink-900">{{ $detail->processed_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</dd>
                     @endif
                 </dl>
 

@@ -35,8 +35,37 @@ class BalanceTransaction extends Model
         return $this->belongsTo(CustomerOrder::class, 'customer_order_id');
     }
 
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class, 'payment_id');
+    }
+
     public function getCategoryLabelAttribute(): string
     {
+        // Jenis diturunkan dari catatan transaksi yang benar, bukan menebak dari teks.
+        if ($this->category === 'hold') {
+            $paymentType = $this->payment?->payment_type;
+            if ($paymentType === 'dp') return 'DP';
+            if ($paymentType === 'settlement') return 'Pelunasan';
+            if ($paymentType === 'full') {
+                return match ($this->order?->order_type) {
+                    'ready_stock' => 'Ready stock',
+                    'pre_order' => 'Pre-order',
+                    'custom' => 'Custom',
+                    'ots_event' => 'OTS',
+                    default => 'Pembayaran penuh',
+                };
+            }
+            return 'Dana ditahan'; // Data lama tanpa payment_id tidak ditebak.
+        }
+        if ($this->category === 'forfeiture') return 'Hangus';
+        if ($this->category === 'release') {
+            return match ($this->order?->order_type) {
+                'ready_stock' => 'Ready stock',
+                'ots_event' => 'OTS',
+                default => 'Pesanan selesai', // Bisa gabungan DP dan pelunasan.
+            };
+        }
         return self::CATEGORY_LABELS[$this->category] ?? $this->category;
     }
 }
