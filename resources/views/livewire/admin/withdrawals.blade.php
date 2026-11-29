@@ -2,7 +2,7 @@
     <x-admin-nav />
     <x-page-title title="Penarikan dana artis" subtitle="Transfer ke rekening artis, lalu unggah bukti. Ditolak → dana kembali ke saldo tersedia artis." />
   
-    <div class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Total saldo toko</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['available'] + $totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Saldo tersedia + tertahan pesanan.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Siap diajukan</p><p class="mt-1 text-2xl font-extrabold text-emerald-700"><x-rupiah :value="$totals['eligible']" /></p><p class="mt-1 text-xs text-ink-500">Total dari seluruh toko.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Tertahan pesanan</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Pesanan belum selesai.</p></div>

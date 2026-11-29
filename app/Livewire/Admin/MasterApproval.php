@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\EventProposal;
 use App\Models\Fandom;
 use App\Models\FandomCharacter;
 use App\Models\MerchandiseType;
 use App\Models\Product;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -28,6 +30,8 @@ use Livewire\Component;
 #[Title('Persetujuan master data')]
 class MasterApproval extends Component
 {
+    public array $proposalNotes = [];
+
     #[Url(as: 'status', except: 'pending')]
     public string $status = 'pending';
 
@@ -63,6 +67,23 @@ class MasterApproval extends Component
             ->orderBy('type_name')->get();
     }
 
+    #[Computed]
+    public function eventProposals()
+    {
+        $status = $this->status === 'active' ? 'approved' : $this->status;
+        return EventProposal::with('artistProfile:id,shop_name')->where('status', $status)->latest('id')->get();
+    }
+
+    public function decideProposal(int $id, bool $approve): void
+    {
+        app(\App\Services\EventProposalReviewService::class)->decide(
+            $id, $approve, (string) ($this->proposalNotes[$id] ?? ''), Auth::user()
+        );
+        unset($this->proposalNotes[$id], $this->eventProposals, $this->pendingCounts);
+        $this->resetErrorBag("proposalNotes.$id");
+        $this->dispatch('toast', message: $approve ? 'Usulan event disetujui.' : 'Usulan event ditolak.');
+    }
+
     /** Jumlah usulan pending per jenis — untuk badge tab. */
     #[Computed]
     public function pendingCounts(): array
@@ -71,6 +92,7 @@ class MasterApproval extends Component
             'fandom'    => Fandom::where('status', 'pending')->count(),
             'character' => FandomCharacter::where('status', 'pending')->count(),
             'type'      => MerchandiseType::where('status', 'pending')->count(),
+            'event'     => EventProposal::where('status', 'pending')->count(),
         ];
     }
 

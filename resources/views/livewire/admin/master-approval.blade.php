@@ -14,9 +14,9 @@
 
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <x-admin-nav />
-    <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Persetujuan master data</h1>
+    <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Persetujuan usulan</h1>
     <p class="mt-1 text-sm text-ink-500">
-        Usulan fandom, karakter, dan jenis merchandise dari artis. Produk yang memakai usulan baru
+        Usulan fandom, karakter, jenis merchandise, dan event dari artis. Produk yang memakai usulan baru
         tampil di katalog setelah usulannya disetujui.
     </p>
 
@@ -75,5 +75,29 @@
                 @endforelse
             </section>
         @endforeach
+        <section class="ms-card overflow-hidden">
+            <div class="flex items-center gap-2 border-b border-ink-100 px-5 py-4">
+                <x-icon name="calendar" class="h-5 w-5 text-brand-600" />
+                <h2 class="font-extrabold text-ink-900">Event</h2>
+                <span class="ms-pill ml-auto">{{ $this->eventProposals->count() }}</span>
+            </div>
+            @forelse ($this->eventProposals as $proposal)
+                <div class="space-y-2 border-b border-ink-100 px-5 py-4 last:border-0" wire:key="event-proposal-{{ $proposal->id }}">
+                    <p class="font-bold text-ink-900">{{ $proposal->event_name }}</p>
+                    <p class="text-xs text-ink-500">Diusulkan oleh {{ $proposal->artistProfile?->shop_name ?? 'Toko tidak tersedia' }} · {{ $proposal->location }} · {{ $proposal->start_date->format('d M Y') }} – {{ $proposal->end_date->format('d M Y') }}</p>
+                    @if ($status === 'pending')
+                        <label class="ms-label" for="approval-event-note-{{ $proposal->id }}">Alasan penolakan <span class="text-red-600" aria-label="wajib jika menolak">*</span> <span class="font-normal text-ink-500">jika menolak</span></label>
+                        <input id="approval-event-note-{{ $proposal->id }}" wire:model="proposalNotes.{{ $proposal->id }}" class="ms-input" placeholder="Alasan penolakan">
+                        @error('proposalNotes.' . $proposal->id)<p class="ms-error">{{ $message }}</p>@enderror
+                        <div class="flex gap-2">
+                            <button type="button" wire:click="decideProposal({{ $proposal->id }}, true)" class="ms-btn-primary !px-4 !py-2 text-sm">Setujui</button>
+                            <button type="button" wire:click="decideProposal({{ $proposal->id }}, false)" class="ms-btn-ghost !px-4 !py-2 text-sm">Tolak</button>
+                        </div>
+                    @elseif ($proposal->review_note)
+                        <p class="text-sm text-ink-500">Catatan: {{ $proposal->review_note }}</p>
+                    @endif
+                </div>
+            @empty <p class="px-5 py-6 text-sm text-ink-500">Tidak ada usulan event.</p> @endforelse
+        </section>
     </div>
 </div>

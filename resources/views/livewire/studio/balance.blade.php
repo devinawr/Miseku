@@ -24,7 +24,6 @@
             <p class="mt-1 text-xs text-ink-500">Mencakup dana yang siap dan masih diproses.</p>
         </div>
     </div>
-    <p class="mt-3 text-xs text-ink-500">Saldo tersedia tercatat: <x-rupiah :value="$profile->available_balance" />. Rincian penarikan menggunakan saldo tersedia nonnegatif. Pengajuan yang sedang diproses: <x-rupiah :value="$eligibility['pending_withdrawal']" /> (sudah dipotong dari saldo tersedia). Angka berasal dari catatan Miseku, bukan saldo Midtrans.</p>
     @if ((float) $profile->available_balance < 0)
         <p class="mt-2 text-xs text-red-700">Saldo tersedia negatif. Hubungi admin untuk rekonsiliasi refund dan jurnal.</p>
     @endif
@@ -40,12 +39,15 @@
             </div>
             @error('amount')<p class="ms-error">{{ $message }}</p>@enderror
             <p class="ms-hint">Bisa diajukan: <b><x-rupiah :value="$eligibility['eligible']" /></b>. Minimal <x-rupiah :value="config('miseku.withdrawal_minimum')"/>. </p>
-            @if ($eligibility['waiting'] > 0)
-                <p class="rounded-xl bg-amber-50 p-2 text-sm text-amber-800">Saldo yang belum bisa diajukan: <x-rupiah :value="$eligibility['waiting']" />.
-                    @if ($eligibility['waiting_settlement'] > 0) Sebagian dana menunggu 3 hari kerja. @endif
-                    @if ($eligibility['next_at']) Perkiraan dana berikutnya siap: {{ $eligibility['next_at']->translatedFormat('d M Y H:i') }} WIB. @endif
-                    @if ($eligibility['waiting_other'] > 0) Sebagian dana masih dalam proses. Hubungi admin untuk informasi. @endif
-                </p>
+            @php $heldForOrders = max(0, (float) $profile->held_balance); $notYetWithdrawable = $heldForOrders + (float) $eligibility['waiting']; @endphp
+            @if ($notYetWithdrawable > 0)
+                <div class="rounded-xl bg-amber-50 p-2 text-sm text-amber-800">
+                    <p>Saldo yang belum bisa diajukan: <x-rupiah :value="$notYetWithdrawable" />.</p>
+                    @if ($heldForOrders > 0)<p>Tertahan karena pesanan: <x-rupiah :value="$heldForOrders" />.</p>@endif
+                    @if ($eligibility['waiting_settlement'] > 0)<p>Menunggu 3 hari kerja: <x-rupiah :value="$eligibility['waiting_settlement']" />.</p>@endif
+                    @if ($eligibility['waiting_other'] > 0)<p>Dana lain yang belum siap: <x-rupiah :value="$eligibility['waiting_other']" />.</p>@endif
+                    @if ($eligibility['next_at'])<p>Perkiraan dana berikutnya siap: {{ $eligibility['next_at']->translatedFormat('d M Y H:i') }} WIB.</p>@endif
+                </div>
             @endif
         </form>
     </div>
