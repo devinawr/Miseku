@@ -2,9 +2,6 @@
     <x-studio-nav />
     <x-page-title title="Saldo & penarikan" subtitle="Dana pembeli ditahan sampai pesanan selesai, lalu dilepas ke saldo tersedia setelah dipotong admin fee." />
 
-    @if (app(\App\Services\WithdrawalEligibilityService::class)->isDemoSimulation())
-        <p class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Mode demo: saldo pembayaran SIM adalah simulasi, bukan dana Midtrans asli.</p>
-    @endif
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="ms-card p-5">
             <p class="text-sm text-ink-500">Bisa diajukan</p>
@@ -42,7 +39,7 @@
                 <button type="submit" class="ms-btn-primary">Tarik</button>
             </div>
             @error('amount')<p class="ms-error">{{ $message }}</p>@enderror
-            <p class="ms-hint">Bisa diajukan: <b><x-rupiah :value="$eligibility['eligible']" /></b>. Minimal <x-rupiah :value="config('miseku.withdrawal_minimum')" />. Tidak harus kelipatan Rp1.000; masukkan rupiah bulat. Admin tetap mentransfer manual setelah memeriksa dana.</p>
+            <p class="ms-hint">Bisa diajukan: <b><x-rupiah :value="$eligibility['eligible']" /></b>. Minimal <x-rupiah :value="config('miseku.withdrawal_minimum')"/>. </p>
             @if ($eligibility['waiting'] > 0)
                 <p class="rounded-xl bg-amber-50 p-2 text-sm text-amber-800">Saldo yang belum bisa diajukan: <x-rupiah :value="$eligibility['waiting']" />.
                     @if ($eligibility['waiting_settlement'] > 0) Sebagian dana menunggu 3 hari kerja. @endif

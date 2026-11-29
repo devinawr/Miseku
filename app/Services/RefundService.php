@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CustomerOrder;
 use App\Models\Payment;
 use App\Support\Money;
+use App\Support\Fail;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -102,6 +103,11 @@ class RefundService
     public function completeManual(Payment $refund, string $proofUrl): void
     {
         DB::transaction(function () use ($refund, $proofUrl) {
+            $refund = Payment::whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            Fail::unless($refund->payment_type === 'refund' && $refund->payment_status === 'pending' && $refund->refund_method === 'manual_transfer', 'Refund manual sudah berubah atau tidak valid.');
+            $buyer = \App\Models\User::whereKey($refund->order->buyer_id)->lockForUpdate()->firstOrFail();
+            $legacy = $refund->refundBankAccount;
+            Fail::unless($legacy || ($buyer->refund_bank_name && $buyer->refund_account_name && $buyer->refund_account_number), 'Rekening refund pembeli belum tersedia.');
             $refund->update(['payment_status' => 'success', 'refund_proof' => $proofUrl, 'paid_at' => now()]);
             $order = $refund->order()->with('payments')->first();
 

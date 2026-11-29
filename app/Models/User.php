@@ -12,7 +12,7 @@ class User extends Authenticatable
     /** Tabel singular sesuai ERD TA. */
     protected $table = 'user';
 
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'refund_bank_name', 'refund_account_name', 'refund_account_number'];
 
     /** ERD tidak punya kolom remember_token, jadi fitur "ingat saya" dimatikan. */
     protected $rememberTokenName = '';
@@ -20,12 +20,16 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'role', 'profile_photo', 'is_active', 'created_at',
         'rating_as_buyer', 'rating_count_as_buyer', 'theming_mode', 'active_theming_id',
+        'refund_bank_name', 'refund_account_name', 'refund_account_number',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active'             => 'boolean',
+            'refund_bank_name'       => 'encrypted',
+            'refund_account_name'    => 'encrypted',
+            'refund_account_number'  => 'encrypted',
             'password'              => 'hashed',
             'rating_as_buyer'       => 'decimal:2',
             'rating_count_as_buyer' => 'integer',

@@ -13,7 +13,8 @@
                     <p class="text-sm">{{ $a->shop_description }} · {{ $a->shop_address }}</p>
                     <p class="text-sm">Akun sosial: <a href="{{ $a->social_url }}" target="_blank" rel="noopener noreferrer" class="ms-link">{{ $a->social_url }}</a></p>
                     <p class="text-xs text-amber-700">Periksa kepemilikan akun secara terpisah; tautan saja belum membuktikan identitas.</p>
-                    <input wire:model="applicationNotes.{{ $a->id }}" class="ms-input" placeholder="Alasan penolakan (wajib jika ditolak)">
+                    <label class="ms-label" for="application-note-{{ $a->id }}">Alasan penolakan <span class="text-red-600" aria-label="wajib jika menolak">*</span> <span class="font-normal text-ink-500">jika menolak</span></label>
+                    <input id="application-note-{{ $a->id }}" wire:model="applicationNotes.{{ $a->id }}" class="ms-input" placeholder="Alasan penolakan">
                     @error('applicationNotes.' . $a->id)<p class="ms-error">{{ $message }}</p>@enderror
                     <button type="button" wire:click="decideApplication({{ $a->id }}, true)" wire:confirm="Identitas artis sudah diperiksa?" class="ms-btn-primary">Setujui toko</button>
                     <button type="button" wire:click="decideApplication({{ $a->id }}, false)" class="ms-btn-ghost">Tolak</button>

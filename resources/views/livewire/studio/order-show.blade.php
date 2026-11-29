@@ -24,7 +24,8 @@
                         @if (app(\App\Services\CustomDelayService::class)->isPending($o))<p class="ms-hint text-amber-700">Terlambat: beri estimasi baru dan alasan; tunggu pilihan pembeli.</p>@endif
                         <label class="ms-label">Tanggal estimasi baru</label><input type="date" wire:model="customEstimateDate" class="ms-input">
                         @error('customEstimateDate')<p class="ms-error">{{ $message }}</p>@enderror
-                        <textarea wire:model="customEstimateReason" class="ms-input" placeholder="Alasan perubahan estimasi (wajib)"></textarea>
+                        <label class="ms-label" for="custom-estimate-reason">Alasan perubahan estimasi <span class="text-red-600" aria-label="wajib">*</span></label>
+                        <textarea id="custom-estimate-reason" wire:model="customEstimateReason" class="ms-input" placeholder="Alasan perubahan estimasi"></textarea>
                         @error('customEstimateReason')<p class="ms-error">{{ $message }}</p>@enderror
                         <button type="button" wire:click="reviseCustomEstimate" class="ms-btn-soft w-full">Simpan estimasi & beri tahu pembeli</button>
                     </div>
@@ -80,7 +81,8 @@
                     <h3 class="font-extrabold text-red-700">Pengajuan pembatalan</h3>
                     <p class="text-sm text-ink-700">"{{ $openCase->reason }}"</p>
                     @if ($openCase->cancellation_status === 'in_discussion')<p class="ms-hint">Pesanan custom — diskusikan dulu lewat chat sebelum memutuskan.</p>@endif
-                    <textarea wire:model="note" rows="2" class="ms-input" placeholder="Tanggapan (wajib jika menolak)"></textarea>
+                    <label class="ms-label" for="cancel-response">Tanggapan <span class="text-red-600" aria-label="wajib jika menolak">*</span> <span class="font-normal text-ink-500">jika menolak</span></label>
+                    <textarea id="cancel-response" wire:model="note" rows="2" class="ms-input" placeholder="Tanggapan"></textarea>
                     @error('note')<p class="ms-error">{{ $message }}</p>@enderror
                     <div class="flex gap-2">
                         <button type="button" wire:click="decideCancel({{ $openCase->id }}, false)" class="ms-btn-ghost flex-1">Tolak</button>

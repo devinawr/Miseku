@@ -21,7 +21,8 @@
                 <div class="ms-card space-y-2 p-5" wire:key="proposal-{{ $proposal->id }}">
                     <p class="font-bold">{{ $proposal->event_name }} · {{ $proposal->artistProfile->shop_name }}</p>
                     <p class="text-sm">{{ $proposal->location }} · {{ $proposal->start_date->format('d M Y') }} – {{ $proposal->end_date->format('d M Y') }}</p>
-                    <input wire:model="proposalNotes.{{ $proposal->id }}" class="ms-input" placeholder="Alasan penolakan (wajib jika ditolak)">
+                    <label class="ms-label" for="proposal-note-{{ $proposal->id }}">Alasan penolakan <span class="text-red-600" aria-label="wajib jika menolak">*</span> <span class="font-normal text-ink-500">jika menolak</span></label>
+                    <input id="proposal-note-{{ $proposal->id }}" wire:model="proposalNotes.{{ $proposal->id }}" class="ms-input" placeholder="Alasan penolakan">
                     @error('proposalNotes.' . $proposal->id)<p class="ms-error">{{ $message }}</p>@enderror
                     <button type="button" wire:click="decideProposal({{ $proposal->id }}, true)" class="ms-btn-primary">Setujui</button>
                     <button type="button" wire:click="decideProposal({{ $proposal->id }}, false)" class="ms-btn-ghost">Tolak</button>

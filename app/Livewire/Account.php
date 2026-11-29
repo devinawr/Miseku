@@ -47,6 +47,9 @@ class Account extends Component
     // profil
     public string $name = '';
     public string $phone = '';
+    public string $refund_bank_name = '';
+    public string $refund_account_name = '';
+    public string $refund_account_number = '';
     public $photo = null;
 
     // banner toko (khusus artis)
@@ -161,6 +164,33 @@ class Account extends Component
         Auth::user()->update(['name' => trim($data['name']), 'phone' => $data['phone'] ?: null]);
         unset($this->user);
         $this->dispatch('toast', message: 'Profil disimpan.');
+    }
+
+    /** Rekening refund disimpan di profil dan dienkripsi; bukan rekening toko. */
+    public function saveRefundAccount(): void
+    {
+        abort_if(Auth::user()->isAdmin(), 403);
+        $this->refund_bank_name = trim($this->refund_bank_name);
+        $this->refund_account_name = trim($this->refund_account_name);
+        $this->refund_account_number = trim($this->refund_account_number);
+        $data = $this->validate([
+            'refund_bank_name' => ['required', 'string', 'min:2', 'max:100'],
+            'refund_account_name' => ['required', 'string', 'min:2', 'max:100'],
+            'refund_account_number' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
+        ], ['refund_account_number.regex' => 'Nomor rekening harus 6–20 digit angka.']);
+        DB::transaction(function () use ($data) {
+            $user = \App\Models\User::whereKey(Auth::id())->lockForUpdate()->firstOrFail();
+            // Jangan mengganti tujuan ketika transfer manual sedang menunggu.
+            $pending = \App\Models\Payment::where('payment_type', 'refund')->where('payment_status', 'pending')
+                ->where('refund_method', 'manual_transfer')->whereHas('order', fn ($q) => $q->where('buyer_id', $user->id))->exists();
+            if ($pending && $user->refund_bank_name && $user->refund_account_name && $user->refund_account_number) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['refund_bank_name' => 'Rekening tidak dapat diubah saat refund manual sedang diproses. Hubungi admin jika perlu koreksi.']);
+            }
+            $user->update(array_map('trim', $data));
+        });
+        $this->reset(['refund_bank_name', 'refund_account_name', 'refund_account_number']);
+        unset($this->user);
+        $this->dispatch('toast', message: 'Rekening refund disimpan.');
     }
 
     public function removePhoto(): void

@@ -85,6 +85,22 @@
                 </div>
             </form>
 
+            @unless ($user->isAdmin())
+                <form wire:submit="saveRefundAccount" class="ms-card mt-5 max-w-2xl space-y-3 p-5 sm:p-6">
+                    <h2 class="text-lg font-extrabold text-ink-900">Rekening refund pembeli</h2>
+                    <p class="ms-hint">Opsional. Dipakai admin untuk transfer refund manual, bukan untuk menarik saldo toko. Isi semua kolom jika ingin menyimpan atau mengganti rekening.</p>
+                    @if ($user->refund_bank_name && $user->refund_account_name && $user->refund_account_number)
+                        <p class="text-sm text-ink-700">Rekening tersimpan: {{ $user->refund_bank_name }} · ••••{{ substr($user->refund_account_number, -4) }} · a.n. {{ $user->refund_account_name }}</p>
+                    @else
+                        <p class="text-sm text-amber-700">Belum ada rekening refund.</p>
+                    @endif
+                    <label class="block"><span class="ms-label">Nama bank</span><input wire:model="refund_bank_name" class="ms-input" placeholder="Contoh: BCA" maxlength="100" autocomplete="off">@error('refund_bank_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                    <label class="block"><span class="ms-label">Nama pemilik rekening</span><input wire:model="refund_account_name" class="ms-input" maxlength="100" autocomplete="off">@error('refund_account_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                    <label class="block"><span class="ms-label">Nomor rekening</span><input wire:model="refund_account_number" class="ms-input" inputmode="numeric" maxlength="20" autocomplete="off">@error('refund_account_number')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                    <button type="submit" class="ms-btn-primary" wire:loading.attr="disabled" wire:target="saveRefundAccount">Simpan rekening refund</button>
+                </form>
+            @endunless
+
             {{-- Khusus artis: banner toko ikut diatur di sini (pembeli tidak punya banner, sama seperti Shopee) --}}
             @if ($user->artistProfile)
                 {{-- Banner toko: tampil di halaman toko publik --}}
@@ -132,8 +148,8 @@
 
         {{-- ================= FANDOM FAVORIT ================= --}}
         @if ($tab === 'fandom')
-            <div class="grid items-start gap-6 lg:grid-cols-12">
-                <section class="ms-card p-5 sm:p-6 lg:col-span-7">
+            <div class="max-w-3xl">
+                <section class="ms-card p-5 sm:p-6">
                     <div class="flex flex-wrap items-end justify-between gap-3">
                         <div>
                             <h2 class="font-extrabold text-ink-900">Fandom favorit</h2>
@@ -160,21 +176,7 @@
                     <button type="button" wire:click="saveFavorites" class="ms-btn-primary mt-5">Simpan fandom favorit</button>
                 </section>
 
-                <section class="ms-card space-y-4 p-5 sm:p-6 lg:col-span-5">
-                    <h2 class="font-extrabold text-ink-900">Kenapa ditanya fandom?</h2>
-                    <div class="flex gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><x-icon name="sparkles" class="h-5 w-5" /></span>
-                        <p class="text-sm text-ink-600">Fandom favorit membantumu menemukan rekomendasi produk di beranda, bahkan sebelum kamu mulai berbelanja.</p>
-                    </div>
-                    <div class="flex gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pop-50 text-pop-600"><x-icon name="chart" class="h-5 w-5" /></span>
-                        <p class="text-sm text-ink-600">Produk yang kamu cari, lihat, masukkan keranjang, dan beli juga membantu menyesuaikan rekomendasi.</p>
-                    </div>
-                    <div class="flex gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600"><x-icon name="heart" class="h-5 w-5" /></span>
-                        <p class="text-sm text-ink-600">Menyukai fandom <b>bukan</b> berarti bergabung ke grup diskusinya. Gabung grup itu terpisah dan sepenuhnya pilihanmu.</p>
-                    </div>
-                </section>
+
             </div>
         @endif
 
@@ -263,10 +265,10 @@
                     <p class="text-sm">Pengajuan: {{ ['pending'=>'Menunggu admin', 'rejected'=>'Ditolak', 'approved'=>'Disetujui'][$shopApplication->status] ?? $shopApplication->status }} @if($shopApplication->review_note) · {{ $shopApplication->review_note }} @endif</p>
                 @endif
                 @if (! $user->artistProfile)
-                    <label class="block"><span class="ms-label">Tautan Instagram/X atau portofolio (wajib)</span><input type="url" wire:model="social_url" class="ms-input" placeholder="https://...">@error('social_url')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                    <label class="block"><span class="ms-label">Tautan Instagram/X atau portofolio <span class="text-red-600" aria-label="wajib">*</span></span><input type="url" wire:model="social_url" class="ms-input" placeholder="https://...">@error('social_url')<p class="ms-error">{{ $message }}</p>@enderror</label>
                 @endif
-                <label class="block"><span class="ms-label">Nomor HP <span class="text-red-600">(wajib)</span></span><input type="tel" wire:model="phone" class="ms-input" autocomplete="tel" placeholder="Contoh: 081234567890" required>@error('phone')<p class="ms-error">{{ $message }}</p>@enderror<span class="mt-1 block text-xs text-ink-500">Nomor ini sama dengan nomor HP di profil akunmu.</span></label>
-                <label class="block"><span class="ms-label">Nama toko</span><input type="text" wire:model="shop_name" class="ms-input">@error('shop_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                <label class="block"><span class="ms-label">Nomor HP <span class="text-red-600" aria-label="wajib">*</span></span><input type="tel" wire:model="phone" class="ms-input" autocomplete="tel" placeholder="Contoh: 081234567890" required>@error('phone')<p class="ms-error">{{ $message }}</p>@enderror<span class="mt-1 block text-xs text-ink-500"></span></label>
+                <label class="block"><span class="ms-label">Nama toko <span class="text-red-600" aria-label="wajib">*</span></span><input type="text" wire:model="shop_name" class="ms-input">@error('shop_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
                 <label class="block"><span class="ms-label">Deskripsi toko</span><textarea wire:model="shop_description" rows="3" class="ms-input"></textarea>@error('shop_description')<p class="ms-error">{{ $message }}</p>@enderror</label>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="block"><span class="ms-label">Nama bank</span><input type="text" wire:model="bank_name" class="ms-input" placeholder="BCA / BRI / Mandiri…">@error('bank_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
@@ -278,7 +280,7 @@
                         <p class="font-extrabold text-ink-900">Alamat toko</p>
                         <p class="text-xs text-ink-500">Alamat asal pengiriman paket. Ongkir pembeli dihitung dari kota ini.</p>
                     </div>
-                    <label class="block"><span class="ms-label">Alamat lengkap toko</span><textarea wire:model="shop_address" rows="2" class="ms-input" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan"></textarea>@error('shop_address')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                    <label class="block"><span class="ms-label">Alamat lengkap toko <span class="text-red-600" aria-label="wajib">*</span></span><textarea wire:model="shop_address" rows="2" class="ms-input" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan"></textarea>@error('shop_address')<p class="ms-error">{{ $message }}</p>@enderror</label>
                     <div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
                         <div>@include('livewire.partials.location-picker', ['shop' => true])</div>
                         <label class="block"><span class="ms-label">Kode pos</span><input type="text" wire:model="shop_postal_code" class="ms-input">@error('shop_postal_code')<p class="ms-error">{{ $message }}</p>@enderror</label>

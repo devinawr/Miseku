@@ -56,15 +56,11 @@
                         <h3 class="font-extrabold text-ink-900">Rekening refund <x-rupiah :value="$refund->amount" /></h3>
                         @if ($refund->refundBankAccount)
                             <p class="ms-hint">Rekening {{ $refund->refundBankAccount->bank_name }} {{ $refund->refundBankAccount->masked_account }} sudah dikirim. Jika salah, hubungi admin. Refund masih diproses manual.</p>
+                        @elseif ($o->buyer?->refund_bank_name && $o->buyer?->refund_account_name && $o->buyer?->refund_account_number)
+                            <p class="ms-hint">Refund akan diproses manual ke rekening profil {{ $o->buyer->refund_bank_name }} · ••••{{ substr($o->buyer->refund_account_number, -4) }}. Hubungi admin jika rekening perlu dikoreksi.</p>
                         @else
-                            <p class="ms-hint">Isi rekening penerima untuk refund manual. Pastikan benar; setelah dikirim hubungi admin jika perlu koreksi.</p>
-                            <input wire:model="refundBank.{{ $refund->id }}" class="ms-input" placeholder="Nama bank" maxlength="100">
-                            @error('refundBank.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
-                            <input wire:model="refundAccountName.{{ $refund->id }}" class="ms-input" placeholder="Nama pemilik rekening" maxlength="100">
-                            @error('refundAccountName.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
-                            <input wire:model="refundAccountNumber.{{ $refund->id }}" class="ms-input" inputmode="numeric" autocomplete="off" placeholder="Nomor rekening (hanya angka)" maxlength="20">
-                            @error('refundAccountNumber.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
-                            <button type="button" wire:click="submitRefundBank({{ $refund->id }})" wire:confirm="Pastikan rekening benar sebelum dikirim. Lanjut?" class="ms-btn-primary w-full">Kirim rekening refund</button>
+                            <p class="ms-hint">Tambahkan rekening refund di Akun saya → Profil agar admin dapat memproses transfer manual.</p>
+                            @if (auth()->id() === $o->buyer_id)<a href="{{ route('account') }}" wire:navigate class="ms-btn-primary w-full">Isi rekening di profil</a>@endif
                         @endif
                     </section>
                 @endforeach

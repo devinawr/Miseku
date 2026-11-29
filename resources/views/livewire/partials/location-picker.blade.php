@@ -18,7 +18,7 @@
         <p class="rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">Wilayah terpilih: {{ $selectedLabel }}</p>
     @endif
     <label class="block">
-        <span class="ms-label">Provinsi</span>
+        <span class="ms-label">Provinsi @if ($shop)<span class="text-red-600" aria-label="wajib">*</span>@endif</span>
         <select wire:model.live="{{ $provinceProperty }}" class="ms-input">
             <option value="">Pilih provinsi</option>
             @foreach ($this->provinceOptions['items'] as $province)
@@ -30,7 +30,7 @@
         <p class="text-sm text-red-600">Daftar provinsi dari RajaOngkir tidak tersedia. Periksa API key dan koneksi, lalu muat ulang halaman.</p>
     @endif
     <label class="block">
-        <span class="ms-label">Kota / kabupaten</span>
+        <span class="ms-label">Kota / kabupaten @if ($shop)<span class="text-red-600" aria-label="wajib">*</span>@endif</span>
         <select wire:model.live="{{ $placeProperty }}" class="ms-input" @disabled(! $selectedProvince)>
             <option value="">Pilih kota / kabupaten</option>
             @foreach ($places['items'] as $place)

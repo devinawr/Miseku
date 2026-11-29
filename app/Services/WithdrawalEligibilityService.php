@@ -24,22 +24,16 @@ class WithdrawalEligibilityService
         $isDemoDb = $db === 'miseku_demo_25nov2026'
             || (app()->environment('testing') && str_ends_with($db, '_test'));
         $localHost = in_array((string) ($connection['host'] ?? ''), ['127.0.0.1', 'localhost', '::1'], true);
-        $server = (string) config('services.midtrans.server_key');
-        $client = (string) config('services.midtrans.client_key');
-        $sandboxKeys = (blank($server) || str_starts_with($server, 'SB-Mid-server-'))
-            && (blank($client) || str_starts_with($client, 'SB-Mid-client-'));
         return app()->environment(['local', 'testing']) && config('database.default') === 'mysql'
-            && $isDemoDb && $localHost && blank($connection['url'] ?? null) && $sandboxKeys
+            && $isDemoDb && $localHost && blank($connection['url'] ?? null)
             && ! config('services.midtrans.is_production');
     }
 
-    /** Bayar simulasi hanya memakai waktu contoh dalam mode demo, bukan bukti Midtrans. */
+    /** Batas internal dihitung dari waktu pembayaran sukses; bukan bukti settlement bank. */
     private function settlementAt(Payment $payment): ?CarbonImmutable
     {
-        if (str_starts_with((string) $payment->midtrans_transaction_id, 'SIM-')) {
-            return $this->isDemoSimulation() && $payment->paid_at ? CarbonImmutable::parse($payment->paid_at) : null;
-        }
-        return $payment->midtrans_settled_at ? CarbonImmutable::parse($payment->midtrans_settled_at) : null;
+        if (str_starts_with((string) $payment->midtrans_transaction_id, 'SIM-') && ! $this->isDemoSimulation()) return null;
+        return $payment->paid_at ? CarbonImmutable::parse($payment->paid_at) : null;
     }
 
     private function holidayDates(): array

@@ -63,8 +63,10 @@
                             @if ($r->payment_status === 'pending' && $r->refund_method === 'manual_transfer')
                                 @if ($r->refundBankAccount)
                                     <p class="text-xs text-ink-700">Rekening yang diberikan pembeli: {{ $r->refundBankAccount->bank_name }} · {{ $r->refundBankAccount->account_number }} · a.n. {{ $r->refundBankAccount->account_name }}. Verifikasi sebelum transfer.</p>
+                                @elseif ($r->order?->buyer?->refund_bank_name && $r->order?->buyer?->refund_account_name && $r->order?->buyer?->refund_account_number)
+                                    <p class="text-xs text-ink-700">Rekening profil pembeli: {{ $r->order->buyer->refund_bank_name }} · {{ $r->order->buyer->refund_account_number }} · a.n. {{ $r->order->buyer->refund_account_name }}. Verifikasi sebelum transfer.</p>
                                 @else
-                                    <p class="text-xs text-amber-700">Pembeli belum mengisi rekening refund.</p>
+                                    <p class="text-xs text-amber-700">Pembeli belum mengisi rekening refund di profil.</p>
                                 @endif
                             @endif
                             @if ($r->refund_proof)<a href="{{ $r->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer</a>@endif

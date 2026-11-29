@@ -40,10 +40,10 @@
                 @endif
                 @if ($editingEstimateId === $b->id)
                     <div class="mt-4 space-y-3 border-t pt-4">
-                        <label class="block"><span class="ms-label">Bulan dan tahun estimasi baru (wajib)</span><input type="month" min="{{ now()->format('Y-m') }}" wire:model="estimateMonth" class="ms-input" required></label>
+                        <label class="block"><span class="ms-label">Bulan dan tahun estimasi baru <span class="text-red-600" aria-label="wajib">*</span></span><input type="month" min="{{ now()->format('Y-m') }}" wire:model="estimateMonth" class="ms-input" required></label>
                         <p class="ms-hint">Pilih bulan dan tahun, contohnya Februari 2027.</p>
                         @error('estimateMonth') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
-                        <label class="block"><span class="ms-label">Alasan perubahan (wajib)</span><textarea wire:model="estimateReason" class="ms-input" maxlength="1000"></textarea></label>
+                        <label class="block"><span class="ms-label">Alasan perubahan <span class="text-red-600" aria-label="wajib">*</span></span><textarea wire:model="estimateReason" class="ms-input" maxlength="1000"></textarea></label>
                         @error('estimateReason') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                         <button type="button" wire:click="saveEstimate" class="ms-btn-primary">Simpan dan beri tahu pembeli</button>
                         <button type="button" wire:click="$set('editingEstimateId', null)" class="ms-btn-ghost">Batal</button>

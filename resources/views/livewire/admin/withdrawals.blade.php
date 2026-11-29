@@ -1,16 +1,13 @@
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <x-admin-nav />
     <x-page-title title="Penarikan dana artis" subtitle="Transfer ke rekening artis, lalu unggah bukti. Ditolak → dana kembali ke saldo tersedia artis." />
-    @if ($demoSimulation)
-        <p class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">Mode demo: saldo pembayaran SIM adalah simulasi, bukan dana Midtrans asli.</p>
-    @endif
+  
     <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Total saldo toko</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['available'] + $totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Saldo tersedia + tertahan pesanan.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Siap diajukan</p><p class="mt-1 text-2xl font-extrabold text-emerald-700"><x-rupiah :value="$totals['eligible']" /></p><p class="mt-1 text-xs text-ink-500">Total dari seluruh toko.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Tertahan pesanan</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Pesanan belum selesai.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Pengajuan diproses</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['pending']" /></p><p class="mt-1 text-xs text-ink-500">Tidak termasuk total saldo toko.</p></div>
     </div>
-    <p class="mb-4 text-xs text-ink-500">Total berasal dari catatan Miseku, bukan saldo bank atau Midtrans. Pengajuan yang sedang diproses sudah dikeluarkan dari saldo toko.</p>
     <section class="ms-card mb-6 divide-y divide-ink-100">
         <h2 class="px-5 py-4 font-extrabold text-ink-900">Rincian saldo setiap toko</h2>
         @forelse ($shops as $entry)
