@@ -86,13 +86,19 @@
             <p class="text-ink-600">{{ $o->address->one_line }}</p>
         @endif
         <p class="mt-2 text-ink-600">Kurir: <b>{{ $o->courier ?: '-' }}</b> @if ($o->tracking_number) · Resi <b class="font-mono">{{ $o->tracking_number }}</b>@endif</p>
+        @if ($o->tracking_number && $o->delivery_estimate_start && $o->delivery_estimate_end)
+            <p class="mt-2 text-ink-700">Perkiraan tiba: <b>{{ $o->delivery_estimate_start->translatedFormat('d M Y') }}@if (! $o->delivery_estimate_start->equalTo($o->delivery_estimate_end)) – {{ $o->delivery_estimate_end->translatedFormat('d M Y') }}@endif</b>
+                @if ($o->delivery_estimate_source === 'local') (estimasi lokal, bukan data kurir) @elseif ($o->delivery_estimate_source === 'carrier') (perkiraan layanan kurir) @else (sumber estimasi tidak diketahui) @endif. Tanggal dapat berubah.</p>
+        @elseif ($o->tracking_number)
+            <p class="mt-2 text-ink-500">Estimasi tiba belum tersedia. Lihat perkembangan pada situs kurir.</p>
+        @endif
         @if ($o->tracking_number)
             <p class="mt-1 text-ink-500">Salin nomor resi dan cek langsung di situs kurir.
                 @if ($o->tracking_url) <a href="{{ $o->tracking_url }}" target="_blank" rel="noopener noreferrer" class="ms-link">Buka situs resmi kurir</a> @endif
             </p>
         @endif
         @if ($o->shipping_deadline && in_array($o->order_status, ['paid', 'production_completed'], true))
-            <p class="mt-1 text-amber-700">Batas artis mengirim: {{ $o->shipping_deadline->translatedFormat('d M Y H:i') }}</p>
+            <p class="mt-1 text-amber-700">Batas artis mengirim: {{ $o->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</p>
         @endif
     @elseif ($o->isPickup() && $o->booth)
         <h3 class="flex items-center gap-2 font-extrabold text-ink-900"><x-icon name="calendar" class="h-5 w-5 text-brand-600" /> Ambil di booth event</h3>
@@ -101,14 +107,14 @@
         <p class="text-ink-600">Booth {{ $o->booth->booth_number ?: '(belum ada nomor)' }} @if ($o->booth->days)· hadir hari ke-{{ implode(', ', $o->booth->days) }}@endif @if ($o->booth->operating_hours)· jam {{ $o->booth->operating_hours }}@endif</p>
         @if ($o->pickup)
             <p class="mt-1">Status pengambilan: <b>{{ ['not_picked_up' => 'Belum diambil', 'picked_up' => 'Sudah diambil', 'forfeited' => 'Hangus (tidak diambil)'][$o->pickup->pickup_status] }}</b>
-                @if ($o->pickup->picked_up_at) · {{ $o->pickup->picked_up_at->translatedFormat('d M Y H:i') }}@endif</p>
+                @if ($o->pickup->picked_up_at) · {{ $o->pickup->picked_up_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}@endif</p>
         @endif
     @elseif ($o->order_type === 'ots_event')
         <h3 class="font-extrabold text-ink-900">Penjualan langsung di booth</h3>
         <p class="mt-1 text-ink-600">{{ $o->booth?->label }}</p>
     @endif
     @if ($o->settlement_deadline && $o->order_status === 'awaiting_settlement')
-        <p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 font-bold text-amber-800">Tenggat pelunasan: {{ $o->settlement_deadline->translatedFormat('d M Y H:i') }}</p>
+        <p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 font-bold text-amber-800">Tenggat pelunasan: {{ $o->settlement_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</p>
     @endif
 </section>
 
@@ -121,7 +127,7 @@
                 <span>
                     <b>{{ $p->type_label }}</b>
                     <span class="font-mono text-xs text-ink-400">{{ $p->midtrans_order_id }}</span>
-                    <span class="block text-xs text-ink-500">{{ $p->payment_method ?: ($p->refund_method === 'manual_transfer' ? 'Transfer manual oleh admin' : ($p->refund_method === 'midtrans_api' ? 'Refund via Midtrans' : '-')) }} · {{ ($p->paid_at ?? $p->created_at)->translatedFormat('d M Y H:i') }}</span>
+                    <span class="block text-xs text-ink-500">{{ $p->payment_method ?: ($p->refund_method === 'manual_transfer' ? 'Transfer manual oleh admin' : ($p->refund_method === 'midtrans_api' ? 'Refund via Midtrans' : '-')) }} · {{ ($p->paid_at ?? $p->created_at)->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</span>
                     @if ($p->refund_proof)<a href="{{ $p->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer refund</a>@endif
                 </span>
                 <span class="text-right">

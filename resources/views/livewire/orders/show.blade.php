@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-    <x-page-title :title="'Pesanan ' . $o->order_code" :subtitle="'Dibuat ' . $o->created_at->translatedFormat('d M Y H:i')">
+    <x-page-title :title="'Pesanan ' . $o->order_code" :subtitle="'Dibuat ' . $o->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB'">
         <x-order-status :order="$o" class="!px-3 !py-1.5 text-sm" />
         <a href="{{ route('orders.index') }}" wire:navigate class="ms-btn-ghost"><x-icon name="chevron-left" class="h-4 w-4" /> Semua pesanan</a>
     </x-page-title>
@@ -16,7 +16,7 @@
                     <h3 class="font-extrabold text-ink-900">Tindakan</h3>
 
                     @if ($o->order_type === 'custom' && $o->custom_estimate_at)
-                        <p class="text-sm">Estimasi custom: {{ $o->custom_estimate_at->translatedFormat('d M Y H:i') }}@if ($o->custom_estimate_reason) · Alasan perubahan: {{ $o->custom_estimate_reason }}@endif</p>
+                        <p class="text-sm">Estimasi custom: {{ $o->custom_estimate_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}@if ($o->custom_estimate_reason) · Alasan perubahan: {{ $o->custom_estimate_reason }}@endif</p>
                         @if (app(\App\Services\CustomDelayService::class)->isPending($o))
                             <div class="space-y-2 rounded-xl bg-amber-50 p-3 text-sm">
                                 <p>Estimasi terlewati. Chat artis, lalu pilih lanjut dengan estimasi baru atau batal tanpa penalti. Refund seluruh pembayaran diproses.</p>
@@ -98,7 +98,7 @@
                         @elseif ($returnProblem)
                             <p class="ms-hint">{{ $returnProblem }}</p>
                         @else
-                            <p class="ms-hint">Bisa diajukan sampai {{ $returnDeadline?->translatedFormat('d M Y H:i') }}. Wajib foto bukti.</p>
+                            <p class="ms-hint">Bisa diajukan sampai {{ $returnDeadline?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }}. Wajib foto bukti.</p>
                             <div x-show="open" x-cloak class="space-y-2">
                                 <textarea wire:model="returnReason" rows="3" class="ms-input" placeholder="Jelaskan masalahnya (rusak, salah kirim, dll.)"></textarea>
                                 @error('returnReason')<p class="ms-error">{{ $message }}</p>@enderror

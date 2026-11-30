@@ -414,12 +414,25 @@ class OrderService
 
     public function ship(CustomerOrder $order, string $courier, string $tracking): void
     {
-        DB::transaction(function () use ($order, $courier, $tracking) {
+        // API ongkir di luar transaction/lock; jika tidak tersedia jangan menebak tanggal.
+        try { $estimate = $this->shipping->estimateForOrder($order, $courier); }
+        catch (\Throwable $e) { $estimate = null; }
+        $originalCourier = (string) $order->courier;
+        DB::transaction(function () use ($order, $courier, $tracking, $estimate, $originalCourier) {
             $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             Fail::unless($order->isCourier(), 'Pesanan ini diambil di booth, bukan dikirim kurir.');
             Fail::unless($this->isReadyToShip($order), 'Pesanan belum siap dikirim (belum lunas / produksi belum selesai).');
             Fail::unless(! $order->shipping_deadline || now()->lt($order->shipping_deadline), 'Tenggat kirim telah lewat; tunggu proses sistem.');
-            $order->update(['order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40), 'tracking_number' => mb_substr($tracking, 0, 60)]);
+            if ((string) $order->courier !== $originalCourier) $estimate = null;
+            $shippedAt = now();
+            $wibDate = $shippedAt->copy()->timezone('Asia/Jakarta')->startOfDay();
+            $order->update([
+                'order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40),
+                'tracking_number' => mb_substr($tracking, 0, 60), 'shipped_at' => $shippedAt,
+                'delivery_estimate_start' => $estimate ? $wibDate->copy()->addDays($estimate['min'])->toDateString() : null,
+                'delivery_estimate_end' => $estimate ? $wibDate->copy()->addDays($estimate['max'])->toDateString() : null,
+                'delivery_estimate_source' => $estimate['source'] ?? null,
+            ]);
             $this->notify->send($order->buyer_id, 'order', 'Pesanan dikirim', "Pesanan {$order->order_code} dikirim lewat {$order->courier}, resi {$order->tracking_number}. Konfirmasi setelah barang diterima.", $order);
         });
     }

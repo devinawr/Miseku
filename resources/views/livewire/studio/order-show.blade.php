@@ -1,6 +1,6 @@
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <x-studio-nav />
-    <x-page-title :title="'Pesanan ' . $o->order_code" :subtitle="'Pembeli ' . $o->buyer->name . ' (rating ' . number_format((float) $o->buyer->rating_as_buyer, 1) . ') · ' . $o->created_at->translatedFormat('d M Y H:i')">
+    <x-page-title :title="'Pesanan ' . $o->order_code" :subtitle="'Pembeli ' . $o->buyer->name . ' (rating ' . number_format((float) $o->buyer->rating_as_buyer, 1) . ') · ' . $o->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB'">
         <x-order-status :order="$o" class="!px-3 !py-1.5 text-sm" />
         <a href="{{ route('studio.orders') }}" wire:navigate class="ms-btn-ghost"><x-icon name="chevron-left" class="h-4 w-4" /> Pesanan</a>
     </x-page-title>
@@ -20,7 +20,7 @@
 
                 @if ($o->order_type === 'custom' && in_array($o->order_status, ['paid','awaiting_production','in_production'], true))
                     <div class="space-y-2 rounded-xl border p-3">
-                        <p class="text-sm">Estimasi custom: {{ $o->custom_estimate_at?->translatedFormat('d M Y H:i') ?? 'Belum tersedia untuk pesanan lama' }}</p>
+                        <p class="text-sm">Estimasi custom: {{ $o->custom_estimate_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') ?? 'Belum tersedia untuk pesanan lama' }}</p>
                         @if (app(\App\Services\CustomDelayService::class)->isPending($o))<p class="ms-hint text-amber-700">Terlambat: beri estimasi baru dan alasan; tunggu pilihan pembeli.</p>@endif
                         <label class="ms-label">Tanggal estimasi baru</label><input type="date" wire:model="customEstimateDate" class="ms-input">
                         @error('customEstimateDate')<p class="ms-error">{{ $message }}</p>@enderror
@@ -46,7 +46,7 @@
                         <button type="button" wire:click="completeProduction" wire:confirm="Tandai produksi selesai?{{ $o->isDp() ? ' Tagihan pelunasan akan dikirim ke pembeli.' : '' }}" class="ms-btn-primary w-full">Produksi selesai</button>
                     @endif
                     @if ($o->order_status === 'awaiting_settlement')
-                        <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Menunggu pelunasan pembeli (≤ {{ $o->settlement_deadline?->translatedFormat('d M Y H:i') }}). Lewat tenggat → gagal & DP jadi milikmu.</p>
+                        <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Menunggu pelunasan pembeli (≤ {{ $o->settlement_deadline?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }}). Lewat tenggat → gagal & DP jadi milikmu.</p>
                     @endif
                 @endif
 
@@ -56,11 +56,12 @@
                         <div class="space-y-2 rounded-xl border border-ink-200 p-3">
                             <p class="text-sm font-bold text-ink-900">Kirim pesanan</p>
                             <input type="text" wire:model="courier" class="ms-input" placeholder="Kurir (mis. JNE REG)">
+                            <p class="ms-hint">Gunakan kurir dan layanan pilihan pembeli agar estimasi tiba dapat dihitung. Memasukkan resi bukan bukti paket sudah tiba.</p>
                             @error('courier')<p class="ms-error">{{ $message }}</p>@enderror
                             <input type="text" wire:model="tracking" class="ms-input" placeholder="Nomor resi">
                             @error('tracking')<p class="ms-error">{{ $message }}</p>@enderror
                             <button type="button" wire:click="ship" class="ms-btn-primary w-full"><x-icon name="truck" class="h-5 w-5" /> Simpan resi & kirim</button>
-                            @if ($o->shipping_deadline)<p class="ms-hint">Batas kirim {{ $o->shipping_deadline->translatedFormat('d M Y H:i') }} — lewat → batal otomatis + penalti rating.</p>@endif
+                            @if ($o->shipping_deadline)<p class="ms-hint">Batas kirim {{ $o->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }} — lewat → batal otomatis + penalti rating.</p>@endif
                         </div>
                     @else
                         <button type="button" wire:click="readyForPickup" class="ms-btn-primary w-full"><x-icon name="qr" class="h-5 w-5" /> Siap diambil di booth</button>

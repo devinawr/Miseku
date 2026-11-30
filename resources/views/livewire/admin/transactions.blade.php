@@ -19,14 +19,14 @@
                 <tbody class="divide-y divide-ink-100">
                     @foreach ($orders as $o)
                         <tr wire:key="ao-{{ $o->id }}">
-                            <td class="px-4 py-3"><a href="{{ route('orders.show', $o) }}" wire:navigate class="font-mono text-xs font-bold text-brand-700 hover:underline">{{ $o->order_code }}</a><br><span class="text-xs text-ink-400">{{ $o->created_at->translatedFormat('d M Y H:i') }}</span></td>
+                            <td class="px-4 py-3"><a href="{{ route('orders.show', $o) }}" wire:navigate class="font-mono text-xs font-bold text-brand-700 hover:underline">{{ $o->order_code }}</a><br><span class="text-xs text-ink-400">{{ $o->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</span></td>
                             <td class="px-4 py-3">{{ $o->buyer->name }} → {{ $o->artistProfile->shop_name }}</td>
                             <td class="px-4 py-3">{{ $o->type_label }}{{ $o->isDp() ? ' · DP' : '' }}</td>
                             <td class="px-4 py-3 text-right font-bold"><x-rupiah :value="$o->total_amount" /></td>
                             <td class="px-4 py-3 text-right"><x-rupiah :value="$o->admin_fee" /></td>
                             <td class="px-4 py-3"><x-order-status :order="$o" />
                                 @if ($o->order_status === 'shipped' && $o->shipping_method === 'courier')
-                                    @if ($o->delivered_at)<p class="mt-1 text-xs">Tiba dicatat: {{ $o->delivered_at->translatedFormat('d M Y H:i') }}</p>
+                                    @if ($o->delivered_at)<p class="mt-1 text-xs">Tiba dicatat: {{ $o->delivered_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</p>
                                     @else <button class="ms-link mt-1 text-xs" wire:click="markDelivered({{ $o->id }})" wire:confirm="Pastikan bukti kurir menunjukkan paket sudah diterima. Catat waktu sekarang?">Catat tiba (setelah verifikasi kurir)</button> @endif
                                     <br><button class="ms-link text-xs" wire:click="toggleAutoHold({{ $o->id }})">{{ $o->auto_complete_hold ? 'Lepas penundaan otomatis' : 'Tunda penyelesaian otomatis (kendala)' }}</button>
                                 @endif
@@ -47,7 +47,7 @@
                             <td class="px-4 py-3">{{ $p->type_label }}</td>
                             <td class="px-4 py-3">{{ $p->payment_method ?: '-' }}</td>
                             <td class="px-4 py-3 text-right font-bold"><x-rupiah :value="$p->amount" /></td>
-                            <td class="px-4 py-3">{{ $p->status_label }}<br><span class="text-xs text-ink-400">{{ ($p->paid_at ?? $p->created_at)->translatedFormat('d M Y H:i') }}</span></td>
+                            <td class="px-4 py-3">{{ $p->status_label }}<br><span class="text-xs text-ink-400">{{ ($p->paid_at ?? $p->created_at)->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -59,7 +59,7 @@
                     <div class="flex flex-wrap items-center gap-3 px-5 py-4 text-sm" wire:key="rf-{{ $r->id }}">
                         <div class="min-w-0 flex-1">
                             <p><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
-                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->translatedFormat('d M Y H:i') }} · {{ $r->status_label }}</p>
+                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }} · {{ $r->status_label }}</p>
                             @if ($r->payment_status === 'pending' && $r->refund_method === 'manual_transfer')
                                 @if ($r->refundBankAccount)
                                     <p class="text-xs text-ink-700">Rekening yang diberikan pembeli: {{ $r->refundBankAccount->bank_name }} · {{ $r->refundBankAccount->account_number }} · a.n. {{ $r->refundBankAccount->account_name }}. Verifikasi sebelum transfer.</p>

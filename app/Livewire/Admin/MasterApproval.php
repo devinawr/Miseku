@@ -110,12 +110,15 @@ class MasterApproval extends Component
 
     public function approve(string $kind, int $id): void
     {
+        abort_unless(Auth::user()?->isAdmin(), 403);
         DB::transaction(function () use ($kind, $id) {
             $item = $this->find($kind, $id);
             $item->update(['status' => 'active']);
 
-            if ($kind === 'character' && $item->fandom->status !== 'active') {
-                $item->fandom->update(['status' => 'active']);
+            if ($kind === 'character') {
+                $fandom = Fandom::whereKey($item->fandom_id)->lockForUpdate()->firstOrFail();
+                if ($fandom->status === 'rejected') throw \Illuminate\Validation\ValidationException::withMessages(['action' => 'Fandom terkait ditolak; tidak dapat menyetujui karakter ini.']);
+                if ($fandom->status === 'pending') $fandom->update(['status' => 'active']);
             }
         });
 
@@ -124,6 +127,7 @@ class MasterApproval extends Component
 
     public function reject(string $kind, int $id): void
     {
+        abort_unless(Auth::user()?->isAdmin(), 403);
         DB::transaction(function () use ($kind, $id) {
             $item = $this->find($kind, $id);
             $item->update(['status' => 'rejected']);
@@ -145,7 +149,9 @@ class MasterApproval extends Component
             default     => abort(400),
         };
 
-        return $model::findOrFail($id);
+        $item = $model::whereKey($id)->lockForUpdate()->firstOrFail();
+        if ($item->status !== 'pending') throw \Illuminate\Validation\ValidationException::withMessages(['action' => 'Usulan sudah berubah atau diputuskan. Muat ulang halaman.']);
+        return $item;
     }
 
     private function refresh(string $message): void

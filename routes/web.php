@@ -75,6 +75,7 @@ Route::middleware(['auth', 'role:artist'])->prefix('studio')->name('studio.')->g
     Route::get('/custom/{customRequest}', Livewire\Custom\Show::class)->name('custom.show');
     Route::get('/voting', Livewire\Studio\Polls::class)->name('polls');
     Route::get('/event', Livewire\Studio\Events::class)->name('events');
+    Route::get('/usulan', Livewire\Studio\Proposals::class)->name('proposals');
     Route::get('/scan', Livewire\Studio\Scan::class)->name('scan');
     Route::get('/ots', Livewire\Studio\Ots::class)->name('ots');
     Route::get('/saldo', Livewire\Studio\Balance::class)->name('balance');

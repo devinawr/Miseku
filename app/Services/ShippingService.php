@@ -121,7 +121,7 @@ class ShippingService
     public function quote(string $origin, string $destination, int $weightGram, string $courier): array
     {
         $weightGram = max(1, $weightGram);
-        $key = "ongkir_{$origin}_{$destination}_{$weightGram}_{$courier}";
+        $key = "ongkir_v2_{$origin}_{$destination}_{$weightGram}_{$courier}";
 
         return Cache::remember($key, now()->addHours(6), function () use ($origin, $destination, $weightGram, $courier) {
             if ($this->isLive()) {
@@ -138,6 +138,7 @@ class ShippingService
                             'description' => (string) ($r['description'] ?? ''),
                             'cost'        => (int) ($r['cost'] ?? 0),
                             'etd'         => trim((string) ($r['etd'] ?? '')),
+                            'source'      => 'carrier',
                         ])->filter(fn ($r) => $r['cost'] > 0)->values()->all();
 
                         if ($rows) {
@@ -149,8 +150,31 @@ class ShippingService
                 }
             }
 
-            return $this->localQuote($origin, $destination, $weightGram, $courier);
+            return array_map(fn ($row) => $row + ['source' => 'local'], $this->localQuote($origin, $destination, $weightGram, $courier));
         });
+    }
+
+    /** Perkiraan berdasarkan kurir/layanan yang dipilih saat checkout; bukan bukti tiba. */
+    public function estimateForOrder(\App\Models\CustomerOrder $order, string $submittedCourier): ?array
+    {
+        if (! $order->isCourier() || mb_strtolower(trim((string) $order->courier)) !== mb_strtolower(trim($submittedCourier))) return null;
+        $order->loadMissing(['address', 'artistProfile', 'items', 'customRequest']);
+        if (! $order->address?->rajaongkir_city_id || ! $order->artistProfile) return null;
+        $label = trim((string) $order->courier);
+        foreach (config('miseku.couriers', []) as $code => $name) {
+            $prefix = $name . ' ';
+            if (! str_starts_with(mb_strtolower($label), mb_strtolower($prefix))) continue;
+            $service = trim(mb_substr($label, mb_strlen($prefix)));
+            if ($service === '') return null;
+            $quantity = $order->order_type === 'custom' ? (int) ($order->customRequest?->quantity ?? 1) : (int) $order->items->sum('quantity');
+            $quotes = $this->quote($this->originFor($order->artistProfile), $order->address->rajaongkir_city_id, $this->weightFor(max(1, $quantity)), $code);
+            $row = collect($quotes)->first(fn ($q) => mb_strtolower(trim((string) ($q['service'] ?? ''))) === mb_strtolower($service));
+            if (! $row || ! preg_match('/^\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?\s*(?:hari|days?)?\s*$/iu', (string) ($row['etd'] ?? ''), $m)) return null;
+            $min = (int) $m[1]; $max = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : $min;
+            if ($min < 1 || $max < $min || $max > 60) return null;
+            return ['min' => $min, 'max' => $max, 'source' => $row['source'] ?? 'unknown'];
+        }
+        return null;
     }
 
     /** Perkiraan tarif lokal: dasar per kurir + jarak, dikali berat (kg dibulatkan ke atas). */

@@ -7,6 +7,7 @@
         ['studio.custom', 'Custom', 'sparkles'],
         ['studio.polls', 'Voting', 'chart'],
         ['studio.events', 'Event & booth', 'calendar'],
+        ['studio.proposals', 'Usulan saya', 'pencil'],
         ['studio.scan', 'Scan QR', 'qr'],
         ['studio.ots', 'Jual OTS', 'ticket'],
         ['studio.balance', 'Saldo', 'wallet'],

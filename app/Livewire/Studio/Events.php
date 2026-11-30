@@ -5,7 +5,6 @@ namespace App\Livewire\Studio;
 use App\Models\CustomerOrder;
 use App\Models\Event;
 use App\Models\EventBooth;
-use App\Models\EventProposal;
 use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -22,28 +21,6 @@ use Livewire\Component;
 class Events extends Component
 {
     public ?int $editingEvent = null;
-    public bool $showProposal = false;
-    public string $proposalName = '';
-    public string $proposalLocation = '';
-    public string $proposalStart = '';
-    public string $proposalEnd = '';
-
-    public function proposeEvent(): void
-    {
-        $data = $this->validate([
-            'proposalName'=>'required|string|max:150', 'proposalLocation'=>'required|string|max:255',
-            'proposalStart'=>'required|date|after_or_equal:today', 'proposalEnd'=>'required|date|after_or_equal:proposalStart',
-        ]);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
-            EventProposal::create(['artist_profile_id'=>Auth::user()->artistProfile->id, 'event_name'=>trim($data['proposalName']),
-                'location'=>trim($data['proposalLocation']), 'start_date'=>$data['proposalStart'], 'end_date'=>$data['proposalEnd'], 'status'=>'pending']);
-            app(NotificationService::class)->toAdmins('order', 'Usulan event baru', Auth::user()->artistProfile->shop_name . ' mengusulkan event ' . trim($data['proposalName']) . '. Periksa di Admin → Event.');
-        });
-        $this->reset('showProposal','proposalName','proposalLocation','proposalStart','proposalEnd');
-        $this->dispatch('toast', message: 'Usulan event dikirim ke admin.');
-    }
-
-
     public string $booth_number = '';
 
     public string $operating_hours = '10:00-21:00';
@@ -122,6 +99,6 @@ class Events extends Component
             ->whereIn('event_booth_id', $booths->pluck('id'))->selectRaw('event_booth_id, order_status, COUNT(*) AS n')
             ->groupBy('event_booth_id', 'order_status')->get()->groupBy('event_booth_id');
 
-        return view('livewire.studio.events', compact('events', 'booths', 'pickups') + ['proposals' => EventProposal::where('artist_profile_id', $profileId)->latest('id')->take(10)->get()]);
+        return view('livewire.studio.events', compact('events', 'booths', 'pickups'));
     }
 }
