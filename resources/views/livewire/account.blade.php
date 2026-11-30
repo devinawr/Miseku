@@ -196,6 +196,7 @@
                     <form wire:submit="saveAddress" class="mt-5 grid gap-4 rounded-2xl border border-brand-200 bg-brand-50/30 p-4 sm:grid-cols-2">
                         <label class="block"><span class="ms-label">Label</span><input type="text" wire:model="address_label" class="ms-input" placeholder="Rumah / Kos / Kantor">@error('address_label')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         <label class="block"><span class="ms-label">Nama penerima</span><input type="text" wire:model="recipient_name" class="ms-input">@error('recipient_name')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                        <label class="block sm:col-span-2"><span class="ms-label">Nomor HP penerima <span class="text-red-600" aria-label="wajib">*</span></span><input type="tel" inputmode="tel" autocomplete="tel" wire:model="recipient_phone" maxlength="30" class="ms-input" placeholder="Contoh: 081234567890">@error('recipient_phone')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         <label class="block sm:col-span-2"><span class="ms-label">Alamat lengkap</span><textarea wire:model="full_address" rows="2" class="ms-input" placeholder="Jalan, nomor, RT/RW, kelurahan, kecamatan"></textarea>@error('full_address')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         <div class="sm:col-span-2">@include('livewire.partials.location-picker', ['shop' => false])</div>
                         <label class="block"><span class="ms-label">Kode pos</span><input type="text" wire:model="postal_code" class="ms-input"></label>
@@ -209,6 +210,7 @@
                         <div class="rounded-2xl border-2 p-4 {{ $a->is_primary ? 'border-brand-400' : 'border-ink-200' }}" wire:key="ad-{{ $a->id }}">
                             <p class="font-bold text-ink-900">{{ $a->address_label }} @if ($a->is_primary)<span class="ms-chip ms-chip-ready ml-1">Utama</span>@endif</p>
                             <p class="text-sm text-ink-700">{{ $a->recipient_name }}</p>
+                            @if ($a->hasValidRecipientPhone())<p class="text-sm text-ink-700">HP: {{ $a->recipient_phone }}</p>@else<p class="text-sm text-amber-700">Nomor HP penerima belum lengkap. Ubah alamat sebelum checkout kurir.</p>@endif
                             <p class="text-sm text-ink-500">{{ $a->one_line }}</p>
                             <div class="mt-2 flex gap-3 text-xs font-bold">
                                 <button type="button" wire:click="editAddress({{ $a->id }})" class="text-brand-700 hover:underline">Ubah</button>

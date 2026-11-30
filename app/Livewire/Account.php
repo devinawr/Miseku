@@ -66,6 +66,7 @@ class Account extends Component
     public bool $addressForm = false;
     public string $address_label = 'Rumah';
     public string $recipient_name = '';
+    public string $recipient_phone = '';
     public string $full_address = '';
     public string $city_id = '';
     public string $city_label = '';
@@ -386,6 +387,7 @@ class Account extends Component
         $this->addressId = null;
         $this->address_label = 'Rumah';
         $this->recipient_name = Auth::user()->name;
+        $this->recipient_phone = ''; // Penerima tiap alamat bisa berbeda.
         $this->full_address = $this->postal_code = $this->city_id = $this->city_label = $this->citySearch = '';
         $this->is_primary = $this->addresses->isEmpty();
         $this->cityProvinceId = $this->cityPlaceId = $this->cityProvinceName = '';
@@ -400,6 +402,7 @@ class Account extends Component
         $this->addressId = $a->id;
         $this->address_label = $a->address_label;
         $this->recipient_name = $a->recipient_name;
+        $this->recipient_phone = (string) $a->recipient_phone;
         $this->full_address = $a->full_address;
         $this->city_id = (string) $a->rajaongkir_city_id;
         $this->cityProvinceName = (string) $a->province;
@@ -460,13 +463,15 @@ class Account extends Component
 
     public function saveAddress(): void
     {
+        $this->recipient_phone = trim($this->recipient_phone);
         $data = $this->validate([
             'address_label'  => ['required', 'string', 'max:50'],
             'recipient_name' => ['required', 'string', 'max:100'],
+            'recipient_phone' => ['required', 'string', 'max:30', 'regex:' . Address::PHONE_PATTERN],
             'full_address'   => ['required', 'string', 'min:10', 'max:500'],
             'city_id'        => ['required', 'string', 'max:20'],
             'postal_code'    => ['nullable', 'string', 'max:10'],
-        ], ['city_id.required' => 'Pilih kota/kecamatan dari hasil pencarian.'], ['address_label' => 'label', 'recipient_name' => 'nama penerima', 'full_address' => 'alamat lengkap']);
+        ], ['city_id.required' => 'Pilih kota/kecamatan dari hasil pencarian.', 'recipient_phone.required' => 'Nomor HP penerima wajib diisi.', 'recipient_phone.regex' => 'Masukkan 8–20 digit; boleh + di awal, spasi, atau tanda hubung.'], ['address_label' => 'label', 'recipient_name' => 'nama penerima', 'recipient_phone' => 'nomor HP penerima', 'full_address' => 'alamat lengkap']);
 
         $user = Auth::user();
         $shipping = app(ShippingService::class);
@@ -478,7 +483,7 @@ class Account extends Component
                 $user->addresses()->update(['is_primary' => false]);
             }
             $values = [
-                'address_label' => $data['address_label'], 'recipient_name' => $data['recipient_name'], 'full_address' => $data['full_address'],
+                'address_label' => $data['address_label'], 'recipient_name' => $data['recipient_name'], 'recipient_phone' => $data['recipient_phone'], 'full_address' => $data['full_address'],
                 'rajaongkir_city_id' => $data['city_id'], 'province' => mb_substr($province ?: '-', 0, 100), 'postal_code' => $data['postal_code'] ?: null,
                 'is_primary' => $primary,
             ];

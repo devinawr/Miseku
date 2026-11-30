@@ -15,10 +15,19 @@ class Address extends Model
      */
     public const SHOP_LABEL = 'Alamat toko';
 
+    // 8–20 angka, boleh + di awal, spasi dan tanda hubung. Disimpan sebagai teks.
+    public const PHONE_PATTERN = '/^(?=(?:\D*\d){8,20}\D*$)\+?[0-9][0-9 -]*$/';
+
+    public function hasValidRecipientPhone(): bool
+    {
+        $number = trim((string) $this->recipient_phone);
+        return mb_strlen($number) <= 30 && preg_match(self::PHONE_PATTERN, $number) === 1;
+    }
+
     protected $table = 'address';
 
     protected $fillable = [
-        'user_id', 'address_label', 'recipient_name', 'full_address',
+        'user_id', 'address_label', 'recipient_name', 'recipient_phone', 'full_address',
         'rajaongkir_city_id', 'province', 'postal_code', 'is_primary',
     ];
 

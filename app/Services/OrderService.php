@@ -98,7 +98,7 @@ class OrderService
                 Fail::unless($left === null || $rows->sum('qty') <= $left, 'Total varian melebihi sisa kuota PO.');
             }
 
-            $address = $addressId ? Address::where('user_id', $buyer->id)->find($addressId) : null;
+            $address = $addressId ? $buyer->addresses()->find($addressId) : null;
 
             // 2) kelompokkan per artis, lalu pecah: ready stock (1 pesanan) + tiap PO (1 pesanan)
             $orders = collect();
@@ -140,7 +140,7 @@ class OrderService
             Fail::unless(in_array($request->request_status, ['open', 'offered'], true), 'Permintaan ini sudah diproses.');
             Fail::unless($offer->offer_status === 'pending', 'Penawaran ini sudah tidak berlaku.');
 
-            $address = $addressId ? Address::where('user_id', $buyer->id)->find($addressId) : null;
+            $address = $addressId ? $buyer->addresses()->find($addressId) : null;
             $shipInfo = $this->resolveShipping($offer->artistProfile, $ship, $address, collect(), (int) $request->quantity);
 
             // tandai penawaran terpilih, penawaran lain tidak dipilih
@@ -212,6 +212,7 @@ class OrderService
         }
 
         Fail::unless((bool) $address, 'Pilih alamat pengiriman dulu.');
+        Fail::unless($address->hasValidRecipientPhone(), 'Nomor HP penerima pada alamat belum lengkap. Ubah alamat di Akun → Alamat sebelum checkout kurir.');
         $courier = $ship['courier'] ?? '';
         Fail::unless(array_key_exists($courier, config('miseku.couriers')), "Pilih kurir untuk pesanan dari {$artist->shop_name}.");
         $service = (string) ($ship['service'] ?? 'REG');
@@ -414,25 +415,12 @@ class OrderService
 
     public function ship(CustomerOrder $order, string $courier, string $tracking): void
     {
-        // API ongkir di luar transaction/lock; jika tidak tersedia jangan menebak tanggal.
-        try { $estimate = $this->shipping->estimateForOrder($order, $courier); }
-        catch (\Throwable $e) { $estimate = null; }
-        $originalCourier = (string) $order->courier;
-        DB::transaction(function () use ($order, $courier, $tracking, $estimate, $originalCourier) {
+        DB::transaction(function () use ($order, $courier, $tracking) {
             $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             Fail::unless($order->isCourier(), 'Pesanan ini diambil di booth, bukan dikirim kurir.');
             Fail::unless($this->isReadyToShip($order), 'Pesanan belum siap dikirim (belum lunas / produksi belum selesai).');
             Fail::unless(! $order->shipping_deadline || now()->lt($order->shipping_deadline), 'Tenggat kirim telah lewat; tunggu proses sistem.');
-            if ((string) $order->courier !== $originalCourier) $estimate = null;
-            $shippedAt = now();
-            $wibDate = $shippedAt->copy()->timezone('Asia/Jakarta')->startOfDay();
-            $order->update([
-                'order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40),
-                'tracking_number' => mb_substr($tracking, 0, 60), 'shipped_at' => $shippedAt,
-                'delivery_estimate_start' => $estimate ? $wibDate->copy()->addDays($estimate['min'])->toDateString() : null,
-                'delivery_estimate_end' => $estimate ? $wibDate->copy()->addDays($estimate['max'])->toDateString() : null,
-                'delivery_estimate_source' => $estimate['source'] ?? null,
-            ]);
+            $order->update(['order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40), 'tracking_number' => mb_substr($tracking, 0, 60)]);
             $this->notify->send($order->buyer_id, 'order', 'Pesanan dikirim', "Pesanan {$order->order_code} dikirim lewat {$order->courier}, resi {$order->tracking_number}. Konfirmasi setelah barang diterima.", $order);
         });
     }

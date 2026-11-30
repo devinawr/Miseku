@@ -31,6 +31,7 @@
                                     <span class="font-bold text-ink-900">{{ $a->address_label }}</span>
                                     @if ($a->is_primary)<span class="ms-chip ms-chip-ready ml-1">Utama</span>@endif
                                     <span class="block text-ink-700">{{ $a->recipient_name }}</span>
+                                    @if ($a->hasValidRecipientPhone())<span class="block text-ink-700">HP: {{ $a->recipient_phone }}</span>@else<span class="block text-amber-700">Nomor HP belum lengkap — pilih Kelola alamat untuk memperbarui.</span>@endif
                                     <span class="block text-xs text-ink-500">{{ $a->one_line }}</span>
                                 </span>
                             </label>
