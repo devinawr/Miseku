@@ -144,8 +144,9 @@ class Users extends Component
                 $target = User::whereKey($this->moderationTargetId)->lockForUpdate()->firstOrFail();
                 abort_if($target->role === 'admin' || $target->id === Auth::id() || ! $target->is_active, 403);
                 $target->update(['is_active' => false]);
-                DB::table('user_moderation_log')->insert(['user_id' => $target->id, 'admin_id' => Auth::id(),
-                    'action' => 'deactivated', 'reason' => $this->moderationReason, 'evidence_path' => $path, 'created_at' => now()]);
+                $logId = DB::table('user_moderation_log')->insertGetId(['user_id' => $target->id, 'admin_id' => Auth::id(),
+                    'action' => 'deactivated', 'reason' => $this->moderationReason, 'created_at' => now()]);
+                if ($path) \App\Models\FileUpload::create(['source_table' => 'user_moderation_evidence', 'source_id' => $logId, 'url' => $path, 'uploaded_by' => Auth::id(), 'sort_order' => 1]);
                 app(NotificationService::class)->send($target, 'attribute', 'Akun dinonaktifkan', 'Akun dinonaktifkan oleh admin. Alasan: ' . $this->moderationReason);
             });
         } catch (\Throwable $e) {
@@ -163,7 +164,7 @@ class Users extends Component
             $target = User::whereKey($id)->lockForUpdate()->firstOrFail();
             abort_if($target->role === 'admin' || $target->id === Auth::id() || $target->is_active, 403);
             $target->update(['is_active' => true]);
-            DB::table('user_moderation_log')->insert(['user_id' => $id, 'admin_id' => Auth::id(), 'action' => 'reactivated', 'reason' => null, 'evidence_path' => null, 'created_at' => now()]);
+            DB::table('user_moderation_log')->insert(['user_id' => $id, 'admin_id' => Auth::id(), 'action' => 'reactivated', 'reason' => null, 'created_at' => now()]);
         });
         $this->dispatch('toast', message: 'Akun diaktifkan kembali.');
     }
@@ -182,6 +183,8 @@ class Users extends Component
 
         $moderation = DB::table('user_moderation_log')->whereIn('user_id', $users->pluck('id'))
             ->where('action', 'deactivated')->orderByDesc('id')->get()->unique('user_id')->keyBy('user_id');
+        $evidenceIds = \App\Models\FileUpload::where('source_table', 'user_moderation_evidence')->whereIn('source_id', $moderation->pluck('id'))->pluck('source_id')->flip();
+        foreach ($moderation as $log) $log->has_evidence = $evidenceIds->has($log->id);
         return view('livewire.admin.users', ['moderation' => $moderation, 'eligibility' => $eligibility, 'users' => $users, 'ratings' => app(RatingService::class), 'ratingDetails' => $this->ratingDetails(), 'applications' => ArtistApplication::with('user')->where('status','pending')->latest('id')->get()]);
     }
 }

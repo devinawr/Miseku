@@ -88,7 +88,7 @@
                                 @if ($u->is_active)<button type="button" wire:click="startDeactivation({{ $u->id }})" class="ms-btn-ghost !py-1.5 text-xs">Nonaktifkan</button>
                                 @else
                                     <button type="button" wire:click="reactivate({{ $u->id }})" wire:confirm="Aktifkan kembali akun ini?" class="ms-btn-ghost !py-1.5 text-xs">Aktifkan</button>
-                                    @if ($log = $moderation->get($u->id))<p class="mt-1 text-left text-xs text-ink-500">Alasan: {{ $log->reason }} @if ($log->evidence_path)<a href="{{ route('admin.user-evidence', $log->id) }}" class="ms-link">Lihat bukti</a>@endif</p>@endif
+                                    @if ($log = $moderation->get($u->id))<p class="mt-1 text-left text-xs text-ink-500">Alasan: {{ $log->reason }} @if ($log->has_evidence)<a href="{{ route('admin.user-evidence', $log->id) }}" class="ms-link">Lihat bukti</a>@endif</p>@endif
                                 @endif
                             @endif
                         </td>

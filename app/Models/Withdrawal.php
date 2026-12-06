@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Penarikan dana artis — diproses manual admin (BPMN 6). */
 class Withdrawal extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['transfer_proof' => 'withdrawal_transfer_proof']; }
+
     protected $table = 'withdrawal';
 
     const CREATED_AT = 'requested_at';

@@ -62,7 +62,7 @@ class ArtistShop extends Component
     {
         return $this->artist->shopReviews()
             ->with([
-                'reviewer:id,name,profile_photo',
+                'reviewer:id,name',
                 'photos',
                 'order.items.product' => fn ($query) => $query->visible()->with('primaryImage'),
             ])

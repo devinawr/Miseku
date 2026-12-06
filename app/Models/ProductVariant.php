@@ -1,9 +1,15 @@
 <?php
 namespace App\Models;
+
+use App\Models\Concerns\StoresSingleFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProductVariant extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['image_url' => 'product_variant_image']; }
+
     protected $table = 'product_variant';
     protected $fillable = ['product_id', 'name', 'image_url', 'stock', 'is_active'];
     protected function casts(): array { return ['stock' => 'integer', 'is_active' => 'boolean']; }

@@ -55,37 +55,38 @@
         @else
             <div class="divide-y divide-ink-100">
                 @forelse ($refunds as $r)
-                    <div class="flex flex-wrap items-center gap-3 px-5 py-4 text-sm" wire:key="rf-{{ $r->id }}">
-                        <div class="min-w-0 flex-1">
-                            <p><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
-                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }} · {{ $r->status_label }}</p>
-                            @if ($r->payment_status === 'pending' && $r->refund_method === 'manual_transfer')
-                                @php $refundReadyAt = app(\App\Services\RefundService::class)->readyAt($r); @endphp
-                                <p class="text-xs text-amber-700">{{ $refundReadyAt ? (now()->gte($refundReadyAt) ? 'Memenuhi batas waktu sejak pembayaran.' : 'Menunggu sampai ' . $refundReadyAt->translatedFormat('d M Y H:i') . ' WIB.') : 'Waktu pembayaran sumber atau kalender kerja belum tersedia; perlu pemeriksaan admin.' }}</p>
+                    @php
+                        $manualPending = $r->payment_status === 'pending' && $r->refund_method === 'manual_transfer';
+                        $refundReadyAt = $manualPending ? app(\App\Services\RefundService::class)->readyAt($r) : null;
+                        $canTransfer = $manualPending && $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount;
+                    @endphp
+                    <div class="flex flex-col gap-4 px-5 py-4 text-sm lg:flex-row lg:items-center lg:justify-between" wire:key="rf-{{ $r->id }}">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <p class="break-words"><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
+                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB · {{ $r->status_label }}</p>
+                            @if ($manualPending)
+                                <p class="text-xs {{ $refundReadyAt && now()->gte($refundReadyAt) ? 'text-emerald-700' : 'text-amber-700' }}">{{ $refundReadyAt ? (now()->gte($refundReadyAt) ? 'Memenuhi batas waktu sejak pembayaran.' : 'Transfer dapat dilakukan mulai ' . $refundReadyAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB.') : 'Waktu pembayaran atau kalender kerja belum tersedia; periksa data pembayaran.' }}</p>
                                 @if ($r->refundBankAccount)
-                                    <p class="text-xs text-ink-700">Rekening yang diberikan pembeli: <b>{{ $r->refundBankAccount->bank_name }} · {{ $r->refundBankAccount->account_number }} · a.n. {{ $r->refundBankAccount->account_name }}</b>. Verifikasi sebelum transfer.</p>
+                                    <p class="break-words text-xs text-ink-700">Rekening pembeli: <b>{{ $r->refundBankAccount->bank_name }} · {{ $r->refundBankAccount->account_number }} · a.n. {{ $r->refundBankAccount->account_name }}</b>. Verifikasi sebelum transfer.</p>
                                 @else
                                     <p class="text-xs text-amber-700">Pembeli belum mengisi rekening untuk refund ini.</p>
                                 @endif
                             @endif
-                            @if ($r->refund_proof)<a href="{{ $r->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer</a>@endif
+                            @if ($r->refund_proof)<a href="{{ $r->refund_proof }}" target="_blank" rel="noopener" class="ms-link text-xs">Bukti transfer</a>@endif
                         </div>
-                        @if ($r->payment_status === 'pending' && $r->refund_method === 'manual_transfer')
-                            <div class="flex flex-wrap items-center gap-2">
-                                @if ($r->refund_method === 'manual_transfer' && ! $r->refundBankAccount)
+                        @if ($manualPending)
+                            <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+                                @if (! $r->refundBankAccount)
                                     <a href="{{ route('chat', ['with' => $r->order->buyer_id, 'pesanan' => $r->customer_order_id]) }}" wire:navigate class="ms-btn-ghost !py-1.5 text-xs">Minta rekening pembeli</a>
                                 @endif
-                                @php $canCompleteRefund = $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount; @endphp
-                                <div class="w-full space-y-2 sm:w-auto">
-                                    <label for="refund-proof-{{ $r->id }}" class="block text-xs font-semibold text-ink-700">Foto bukti transfer <span class="text-red-600">*</span></label>
-                                    <input id="refund-proof-{{ $r->id }}" type="file" wire:model="proof.{{ $r->id }}" accept="image/*" class="block w-48 text-xs">
+                                <div>
+                                    <label for="proof-{{ $r->id }}" class="sr-only">Bukti transfer refund</label>
+                                    <input id="proof-{{ $r->id }}" type="file" wire:model="proof.{{ $r->id }}" accept="image/*" class="block max-w-[210px] text-xs text-ink-700 file:mr-2 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:text-xs file:font-semibold">
+                                    <span wire:loading wire:target="proof.{{ $r->id }}" class="text-xs text-ink-500">Mengunggah…</span>
                                     @error('proof.' . $r->id)<p class="ms-error">{{ $message }}</p>@enderror
-                                    <p class="text-xs text-ink-500">Unggah bukti setelah transfer dilakukan. Foto dikirim saat refund ditandai selesai.</p>
-                                    @unless ($canCompleteRefund)
-                                        <p class="text-xs text-amber-700">Konfirmasi transfer tersedia setelah tenggat terpenuhi dan rekening tersedia. Muat ulang halaman bila waktunya sudah tiba.</p>
-                                    @endunless
-                                    <button type="button" wire:click="completeRefund({{ $r->id }})" wire:loading.attr="disabled" wire:target="proof.{{ $r->id }},completeRefund" @disabled(! $canCompleteRefund) class="ms-btn-primary !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">Tandai sudah ditransfer</button>
                                 </div>
+                                <button type="button" wire:click="completeRefund({{ $r->id }})" wire:loading.attr="disabled" wire:target="proof.{{ $r->id }},completeRefund" @disabled(! $canTransfer) class="ms-btn-primary !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">Tandai sudah ditransfer</button>
+                                @if (! $canTransfer)<p class="w-full text-xs text-ink-500 lg:text-right">Bukti bisa dipilih lebih awal; transfer hanya setelah waktu dan rekening tersedia.</p>@endif
                             </div>
                         @endif
                     </div>

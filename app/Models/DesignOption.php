@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class DesignOption extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['design_image' => 'design_option_image']; }
+
     protected $table = 'design_option';
 
     public $timestamps = false;

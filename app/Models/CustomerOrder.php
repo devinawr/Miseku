@@ -25,7 +25,7 @@ class CustomerOrder extends Model
         'order_code', 'buyer_id', 'artist_profile_id', 'address_id', 'event_booth_id', 'custom_request_id',
         'order_type', 'shipping_method', 'payment_scheme', 'product_subtotal', 'shipping_cost', 'admin_fee',
         'total_amount', 'order_status', 'courier', 'tracking_number', 'settlement_deadline',
-        'shipped_at', 'delivery_estimate_start', 'delivery_estimate_end', 'delivery_estimate_source', 'settlement_reminder_stage', 'shipping_deadline', 'shipping_reminder_stage', 'custom_estimate_at', 'custom_estimate_reason', 'custom_late_at', 'delivered_at', 'auto_complete_hold', 'completed_at', 'created_at',
+        'shipped_at', 'settlement_reminder_stage', 'shipping_deadline', 'shipping_reminder_stage', 'custom_estimate_at', 'custom_estimate_reason', 'custom_late_at', 'delivered_at', 'auto_complete_hold', 'completed_at', 'created_at',
     ];
 
     protected function casts(): array
@@ -43,8 +43,6 @@ class CustomerOrder extends Model
             'shipping_reminder_stage'   => 'integer',
             'delivered_at'              => 'datetime',
             'shipped_at'                => 'datetime',
-            'delivery_estimate_start'   => 'date',
-            'delivery_estimate_end'     => 'date',
             'auto_complete_hold'        => 'boolean',
             'completed_at'              => 'datetime',
             'created_at'                => 'datetime',

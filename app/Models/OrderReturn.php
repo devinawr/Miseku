@@ -18,7 +18,7 @@ class OrderReturn extends Model
 {
     protected $table = 'order_return';
 
-    protected $fillable = ['customer_order_id', 'buyer_id', 'reason', 'photo_evidence', 'return_status', 'return_address', 'return_courier', 'return_tracking', 'return_sent_at', 'artist_response'];
+    protected $fillable = ['customer_order_id', 'buyer_id', 'reason', 'return_status', 'return_address', 'return_courier', 'return_tracking', 'return_sent_at', 'artist_response'];
 
     public const STATUS_LABELS = [
         'submitted' => 'Menunggu tinjauan artis', 'processing' => 'Disetujui — kirim barang kembali',

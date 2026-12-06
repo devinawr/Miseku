@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['variant_image_url' => 'order_item_variant_image']; }
+
     protected $table = 'order_item';
 
     public $timestamps = false;

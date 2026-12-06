@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -9,10 +11,14 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['profile_photo' => 'user_profile_photo']; }
+
     /** Tabel singular sesuai ERD TA. */
     protected $table = 'user';
 
-    protected $hidden = ['password', 'refund_bank_name', 'refund_account_name', 'refund_account_number'];
+    protected $hidden = ['password'];
 
     /** ERD tidak punya kolom remember_token, jadi fitur "ingat saya" dimatikan. */
     protected $rememberTokenName = '';
@@ -20,16 +26,12 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'role', 'profile_photo', 'is_active', 'created_at',
         'rating_as_buyer', 'rating_count_as_buyer', 'theming_mode', 'active_theming_id',
-        'refund_bank_name', 'refund_account_name', 'refund_account_number',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active'             => 'boolean',
-            'refund_bank_name'       => 'encrypted',
-            'refund_account_name'    => 'encrypted',
-            'refund_account_number'  => 'encrypted',
             'password'              => 'hashed',
             'rating_as_buyer'       => 'decimal:2',
             'rating_count_as_buyer' => 'integer',

@@ -222,7 +222,7 @@ class ProductDetail extends Component
     public function reviews()
     {
         return $this->product->productReviews()
-            ->with(['reviewer:id,name,profile_photo', 'photos'])
+            ->with(['reviewer:id,name', 'photos'])
             ->latest('created_at')
             ->take(8)
             ->get();

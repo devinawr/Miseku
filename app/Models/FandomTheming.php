@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use App\Support\ThemePalette;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class FandomTheming extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['banner_image' => 'fandom_theming_banner']; }
+
     protected $table = 'fandom_theming';
 
     protected $fillable = [

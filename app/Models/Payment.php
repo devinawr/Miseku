@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\StoresSingleFile;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -9,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** Baris tagihan / pembayaran / refund per pesanan (DP & pelunasan = 2 baris, 1 order). */
 class Payment extends Model
 {
+    use StoresSingleFile;
+
+    protected function singleFileFields(): array { return ['refund_proof' => 'payment_refund_proof']; }
+
     protected $table = 'payment';
 
     protected $fillable = [

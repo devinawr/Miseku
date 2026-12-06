@@ -59,7 +59,6 @@ class ReturnService
                 'customer_order_id' => $order->id,
                 'buyer_id'          => $buyer->id,
                 'reason'            => $reason,
-                'photo_evidence'    => $photoUrls[0],
                 'return_status'     => $problem ? 'rejected' : 'submitted',
             ]);
 
