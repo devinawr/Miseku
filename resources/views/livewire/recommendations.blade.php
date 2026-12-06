@@ -27,7 +27,7 @@
         @else
             <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
                 @foreach ($items->take($limit) as $p)
-                    <x-product-card :product="$p" wire:key="rec-{{ $p->id }}" />
+                    <x-product-card :product="$p" :back-url="route('recommendations', [], false)" wire:key="rec-{{ $p->id }}" />
                 @endforeach
             </div>
 

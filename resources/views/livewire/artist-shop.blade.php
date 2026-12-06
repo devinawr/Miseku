@@ -85,7 +85,7 @@
             @else
                 <div class="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
                     @foreach ($products as $product)
-                        <x-product-card :product="$product" :show-artist="false" wire:key="ap-{{ $product->id }}" />
+                        <x-product-card :product="$product" :show-artist="false" :back-url="route('artist.shop', array_filter(['artist' => $artist->id, 'urut' => $sort !== 'terbaru' ? $sort : null, 'page' => $this->getPage() > 1 ? $this->getPage() : null]), false)" wire:key="ap-{{ $product->id }}" />
                     @endforeach
                 </div>
                 @if ($products->hasPages())
@@ -120,7 +120,7 @@
                                         <div class="mt-2 flex flex-wrap gap-2">
                                             @foreach ($items as $item)
                                                 @if ($item->product)
-                                                    <a href="{{ route('product.detail', $item->product) }}" wire:navigate class="inline-flex max-w-full items-center gap-2 rounded-xl bg-ink-50 p-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 hover:underline">
+                                                    <a href="{{ route('product.detail', ['product' => $item->product, 'from' => route('artist.shop', ['artist' => $artist->id, 'tab' => 'review'], false)]) }}" wire:navigate class="inline-flex max-w-full items-center gap-2 rounded-xl bg-ink-50 p-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 hover:underline">
                                                         <img src="{{ $item->product->cover_url }}" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover">
                                                         <span>{{ $item->product->product_name }}</span>
                                                     </a>

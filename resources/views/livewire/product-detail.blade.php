@@ -12,7 +12,7 @@
 
     {{-- Breadcrumb --}}
     <nav class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-500" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}" wire:navigate class="hover:text-brand-700">Beranda</a>
+        <a href="{{ $returnUrl }}" wire:navigate class="hover:text-brand-700">{{ $returnLabel }}</a>
         <x-icon name="chevron-right" class="h-3 w-3" />
         <a href="{{ route('catalog', ['fandom' => $product->character->fandom_id]) }}" wire:navigate class="hover:text-brand-700">
             {{ $product->character->fandom->fandom_name }}

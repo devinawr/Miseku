@@ -56,11 +56,14 @@
                         <h3 class="font-extrabold text-ink-900">Rekening refund <x-rupiah :value="$refund->amount" /></h3>
                         @if ($refund->refundBankAccount)
                             <p class="ms-hint">Rekening {{ $refund->refundBankAccount->bank_name }} {{ $refund->refundBankAccount->masked_account }} sudah dikirim. Jika salah, hubungi admin. Refund masih diproses manual.</p>
-                        @elseif ($o->buyer?->refund_bank_name && $o->buyer?->refund_account_name && $o->buyer?->refund_account_number)
-                            <p class="ms-hint">Refund akan diproses manual ke rekening profil {{ $o->buyer->refund_bank_name }} · ••••{{ substr($o->buyer->refund_account_number, -4) }}. Hubungi admin jika rekening perlu dikoreksi.</p>
                         @else
-                            <p class="ms-hint">Tambahkan rekening refund di Akun saya → Profil agar admin dapat memproses transfer manual.</p>
-                            @if (auth()->id() === $o->buyer_id)<a href="{{ route('account') }}" wire:navigate class="ms-btn-primary w-full">Isi rekening di profil</a>@endif
+                            <p class="ms-hint">Isi rekening untuk refund ini. Admin menargetkan proses dalam 3 hari kerja setelah data lengkap; waktu aktual dapat berbeda.</p>
+                            <form wire:submit="saveRefundBank({{ $refund->id }})" class="space-y-2">
+                                <label class="block"><span class="ms-label">Nama bank <span class="text-red-600">*</span></span><input class="ms-input" type="text" maxlength="100" wire:model="refundBank.{{ $refund->id }}">@error('refundBank.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror</label>
+                                <label class="block"><span class="ms-label">Nama pemilik rekening <span class="text-red-600">*</span></span><input class="ms-input" type="text" maxlength="100" wire:model="refundName.{{ $refund->id }}">@error('refundName.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror</label>
+                                <label class="block"><span class="ms-label">Nomor rekening <span class="text-red-600">*</span></span><input class="ms-input" type="text" inputmode="numeric" maxlength="20" wire:model="refundNumber.{{ $refund->id }}">@error('refundNumber.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror</label>
+                                <button type="submit" class="ms-btn-primary w-full">Kirim rekening refund</button>
+                            </form>
                         @endif
                     </section>
                 @endforeach

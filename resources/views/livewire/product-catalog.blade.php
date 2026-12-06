@@ -121,8 +121,8 @@
                         <input type="number" min="0" step="1000" wire:model.live.debounce.600ms="maxPrice" placeholder="Maks" class="ms-input !px-3 !py-2">
                     </div>
                     <div class="mt-2 flex flex-wrap gap-1.5">
-                        @foreach ([['', '50000', '< 50rb'], ['50000', '150000', '50–150rb'], ['150000', '', '> 150rb']] as [$mn, $mx, $lb])
-                            <button type="button" wire:click="$set('minPrice', '{{ $mn }}'); $set('maxPrice', '{{ $mx }}')"
+                        @foreach ([['', '50000', '≤ 50rb'], ['50000', '150000', '50–150rb'], ['150000', '', '≥ 150rb']] as [$mn, $mx, $lb])
+                            <button type="button" wire:click="applyPriceRange('{{ $mn }}', '{{ $mx }}')"
                                     class="rounded-full bg-ink-100 px-2.5 py-1 text-[11px] font-bold text-ink-600 hover:bg-brand-50 hover:text-brand-700">{{ $lb }}</button>
                         @endforeach
                     </div>
@@ -196,7 +196,7 @@
                 @else
                     <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
                         @foreach ($products as $product)
-                            <x-product-card :product="$product" wire:key="p-{{ $product->id }}" />
+                            <x-product-card :product="$product" :back-url="$this->returnUrl" wire:key="p-{{ $product->id }}" />
                         @endforeach
                     </div>
 

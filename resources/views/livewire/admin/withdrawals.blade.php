@@ -6,7 +6,7 @@
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Total saldo toko</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['available'] + $totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Saldo tersedia + tertahan pesanan.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Siap diajukan</p><p class="mt-1 text-2xl font-extrabold text-emerald-700"><x-rupiah :value="$totals['eligible']" /></p><p class="mt-1 text-xs text-ink-500">Total dari seluruh toko.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Tertahan pesanan</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['held']" /></p><p class="mt-1 text-xs text-ink-500">Pesanan belum selesai.</p></div>
-        <div class="ms-card p-5"><p class="text-sm text-ink-500">Menunggu 3 hari kerja</p><p class="mt-1 text-2xl font-extrabold text-amber-700"><x-rupiah :value="$totals['waiting_settlement']" /></p><p class="mt-1 text-xs text-ink-500">Dana yang dilepas dan masih menunggu, di luar tertahan pesanan.</p></div>
+        <div class="ms-card p-5"><p class="text-sm text-ink-500">Menunggu 3 hari kerja</p><p class="mt-1 text-2xl font-extrabold text-amber-700"><x-rupiah :value="$totals['waiting_settlement']" /></p><p class="mt-1 text-xs text-ink-500">Dana yang sudah dilepas menunggu 3 hari kerja sejak pembayaran terakhir berhasil.</p></div>
         <div class="ms-card p-5"><p class="text-sm text-ink-500">Pengajuan diproses</p><p class="mt-1 text-2xl font-extrabold"><x-rupiah :value="$totals['pending']" /></p><p class="mt-1 text-xs text-ink-500">Tidak termasuk total saldo toko.</p></div>
     </div>
     <section class="ms-card mb-6 divide-y divide-ink-100">

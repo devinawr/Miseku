@@ -27,6 +27,25 @@ class Show extends Component
     public CustomerOrder $order;
 
     public string $cancelReason = '';
+    public array $refundBank = [];
+    public array $refundName = [];
+    public array $refundNumber = [];
+
+    public function saveRefundBank(int $id): void
+    {
+        abort_unless($this->mine(), 403);
+        $this->validate([
+            "refundBank.$id" => ['required', 'string', 'min:2', 'max:100'],
+            "refundName.$id" => ['required', 'string', 'min:2', 'max:100'],
+            "refundNumber.$id" => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
+        ], ["refundNumber.$id.regex" => 'Nomor rekening harus 6–20 angka.']);
+        $refund = Payment::whereKey($id)->where('customer_order_id', $this->order->id)->firstOrFail();
+        $saved = $this->attempt(fn () => app(\App\Services\RefundBankAccountService::class)->submit(
+            $refund, Auth::user(), $this->refundBank[$id], $this->refundName[$id], $this->refundNumber[$id]
+        ), 'Rekening refund dikirim ke admin.');
+        if ($saved) unset($this->refundBank[$id], $this->refundName[$id], $this->refundNumber[$id]);
+        $this->reload();
+    }
 
     public string $returnReason = '';
 

@@ -85,6 +85,31 @@ class ProductCatalog extends Component
         }
     }
 
+    /** Update both bounds in one Livewire request. */
+    public function applyPriceRange(string $min, string $max): void
+    {
+        if (! in_array([$min, $max], [['', '50000'], ['50000', '150000'], ['150000', '']], true)) {
+            return;
+        }
+        $this->minPrice = $min;
+        $this->maxPrice = $max;
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function returnUrl(): string
+    {
+        $params = array_filter([
+            'q' => $this->search, 'fandom' => $this->fandomId,
+            'karakter' => $this->characterId, 'tipe' => $this->typeId,
+            'status' => $this->availability === 'semua' ? '' : $this->availability,
+            'urut' => $this->sort === 'terbaru' ? '' : $this->sort,
+            'min' => $this->minPrice, 'max' => $this->maxPrice,
+            'page' => $this->getPage() > 1 ? $this->getPage() : '',
+        ], fn ($v) => $v !== '');
+        return route('catalog', $params, false);
+    }
+
     public function resetFilter(): void
     {
         $this->reset(['search', 'fandomId', 'characterId', 'typeId', 'availability', 'sort', 'minPrice', 'maxPrice']);
@@ -231,6 +256,22 @@ class ProductCatalog extends Component
         return MerchandiseType::active()->orderBy('type_name')->get(['id', 'type_name']);
     }
 
+    /** Match the price shown on product cards: active PO batch, otherwise product price. */
+    private function filterDisplayPrice(Builder $query, string $operator, float $amount): void
+    {
+        $query->where(function (Builder $outer) use ($operator, $amount) {
+            $outer->where(function (Builder $po) use ($operator, $amount) {
+                $po->where('product.availability_type', 'pre_order')
+                    ->whereHas('openBatch', fn (Builder $batch) => $batch->where('price_po', $operator, $amount));
+            })->orWhere(function (Builder $regular) use ($operator, $amount) {
+                $regular->where(function (Builder $kind) {
+                    $kind->where('product.availability_type', '!=', 'pre_order')
+                        ->orWhereDoesntHave('openBatch');
+                })->where('product.price', $operator, $amount);
+            });
+        });
+    }
+
     private function products(): LengthAwarePaginator
     {
         return Product::query()
@@ -251,8 +292,8 @@ class ProductCatalog extends Component
             ->when($this->characterId !== '', fn (Builder $q) => $q->where('fandom_character_id', $this->characterId))
             ->when($this->typeId !== '', fn (Builder $q) => $q->where('merchandise_type_id', $this->typeId))
             ->when($this->availability !== 'semua', fn (Builder $q) => $q->where('availability_type', $this->availability))
-            ->when(is_numeric($this->minPrice), fn (Builder $q) => $q->where('price', '>=', (float) $this->minPrice))
-            ->when(is_numeric($this->maxPrice), fn (Builder $q) => $q->where('price', '<=', (float) $this->maxPrice))
+            ->when(is_numeric($this->minPrice), fn (Builder $q) => $this->filterDisplayPrice($q, '>=', (float) $this->minPrice))
+            ->when(is_numeric($this->maxPrice), fn (Builder $q) => $this->filterDisplayPrice($q, '<=', (float) $this->maxPrice))
             ->tap(fn (Builder $q) => match ($this->sort) {
                 'termurah' => $q->orderBy('price'),
                 'termahal' => $q->orderByDesc('price'),

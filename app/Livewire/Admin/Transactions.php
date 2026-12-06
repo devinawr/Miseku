@@ -63,6 +63,7 @@ class Transactions extends Component
 
     public function completeRefund(int $id): void
     {
+        abort_unless(Auth::user()->isAdmin(), 403);
         $this->validate(["proof.$id" => 'required|image|max:4096'], [], ["proof.$id" => 'bukti transfer']);
         $refund = Payment::where('payment_type', 'refund')->where('payment_status', 'pending')->findOrFail($id);
         $url = '/uploads/' . $this->proof[$id]->store('refunds', 'uploads');

@@ -21,7 +21,7 @@ class WithdrawalEligibilityService
     {
         $connection = config('database.connections.mysql', []);
         $db = (string) ($connection['database'] ?? '');
-        $isDemoDb = $db === 'miseku_demo_25nov2026'
+        $isDemoDb = in_array($db, ['miseku_demo_25nov2026', 'miseku_demo_30nov2026'], true)
             || (app()->environment('testing') && str_ends_with($db, '_test'));
         $localHost = in_array((string) ($connection['host'] ?? ''), ['127.0.0.1', 'localhost', '::1'], true);
         return app()->environment(['local', 'testing']) && config('database.default') === 'mysql'

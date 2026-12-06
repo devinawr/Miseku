@@ -1,4 +1,4 @@
-@props(['product', 'showArtist' => true, 'reason' => null])
+@props(['product', 'showArtist' => true, 'reason' => null, 'backUrl' => null])
 
 @php
     $badge = $product->status_badge;
@@ -7,7 +7,7 @@
 @endphp
 
 <article {{ $attributes->merge(['class' => 'group relative flex flex-col overflow-hidden rounded-2xl border border-ink-200/70 bg-white transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-[var(--shadow-lift)]']) }}>
-    <a href="{{ route('product.detail', $product) }}" wire:navigate class="relative block aspect-square overflow-hidden bg-ink-100">
+    <a href="{{ route('product.detail', array_filter(['product' => $product, 'from' => $backUrl])) }}" wire:navigate class="relative block aspect-square overflow-hidden bg-ink-100">
         <img src="{{ $product->cover_url }}" alt="{{ $product->product_name }}" loading="lazy"
              class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
 
@@ -40,7 +40,7 @@
         </p>
 
         <h3 class="mt-0.5 line-clamp-2 text-sm leading-snug font-bold text-ink-900">
-            <a href="{{ route('product.detail', $product) }}" wire:navigate class="hover:text-brand-700">
+            <a href="{{ route('product.detail', array_filter(['product' => $product, 'from' => $backUrl])) }}" wire:navigate class="hover:text-brand-700">
                 {{ $product->product_name }}
             </a>
         </h3>

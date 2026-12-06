@@ -97,7 +97,7 @@
         <x-section-heading
             :title="$rek['personal'] ? 'Rekomendasi untukmu' : 'Paling disukai kolektor'"
             :subtitle="$rek['personal']
-                ? 'Dihitung dari fandom favorit, pencarian, produk yang kamu lihat, keranjang, dan pembelianmu.'
+                ? null
                 : (auth()->check() ? 'Mulai lihat-lihat produk — rekomendasimu akan terbentuk otomatis.' : 'Masuk untuk mendapat rekomendasi sesuai fandom favoritmu.')"
             icon="sparkles" :href="$rek['personal'] ? route('recommendations') : route('catalog', ['urut' => 'rating'])" />
 
