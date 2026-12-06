@@ -1,12 +1,6 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
     <x-page-title title="Pesanan saya" subtitle="Lacak status pembayaran, produksi, pengiriman, dan pengambilan di event." />
 
-    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
-        <label for="buyer-order-date-sort" class="text-sm font-semibold text-ink-600">Urutkan tanggal pesanan</label>
-        <select id="buyer-order-date-sort" wire:model.live="dateOrder" class="ms-select !w-auto">
-            <option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option>
-        </select>
-    </div>
     <div class="ms-scroll-x mb-5 flex gap-1.5">
         @foreach (\App\Livewire\Orders\Index::TABS as $key => [$label, $st])
             @php $n = $st ? collect($st)->sum(fn ($s) => $counts[$s] ?? 0) : $counts->sum(); @endphp
@@ -14,6 +8,13 @@
                 {{ $label }} @if ($n)<span class="ml-1 rounded-full bg-white/70 px-1.5 text-xs">{{ $n }}</span>@endif
             </button>
         @endforeach
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <label for="buyer-order-date-sort" class="text-sm font-semibold text-ink-600">Urutkan tanggal pesanan</label>
+        <select id="buyer-order-date-sort" wire:model.live="dateOrder" class="ms-select !w-auto">
+            <option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option>
+        </select>
     </div>
 
     <div class="space-y-3">
@@ -31,7 +32,7 @@
                     'shipped' => 'Paket sudah dikirim' . ($order->courier ? ' (' . $order->courier . ')' : '') . '. ' . ($order->delivery_estimate_start && $order->delivery_estimate_end ? 'Perkiraan tiba ' . $order->delivery_estimate_start->translatedFormat('d M Y') . ' – ' . $order->delivery_estimate_end->translatedFormat('d M Y') . ($order->delivery_estimate_source === 'local' ? ' (estimasi lokal)' : '') . '. ' : 'Estimasi tiba belum tersedia. ') . ($order->delivered_at && ! $order->auto_complete_hold ? 'Ada kendala? Segera chat CS sebelum ' . $order->delivered_at->copy()->addDays(config('miseku.auto_complete_days'))->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' . '. Pesanan dapat selesai otomatis setelah waktu tersebut.' : 'Jika ada kendala, silakan chat CS. Waktu tiba belum diverifikasi atau penyelesaian sedang ditunda.'),
                     'ready_for_pickup' => 'Pesanan siap diambil di booth. Lihat detail pesanan untuk informasi pengambilan.',
                     'completed' => $order->returns->whereIn('return_status', ['submitted', 'processing', 'approved', 'completed'])->isNotEmpty() ? 'Pesanan selesai. Pengajuan retur sudah tercatat; lihat statusnya di detail pesanan. Jika ada kendala, silakan chat CS.' : ($order->order_type !== 'ots_event' && $order->completed_at && now()->lte($order->completed_at->copy()->addDays(config('miseku.return_days'))) ? 'Pesanan selesai. Ajukan retur dengan bukti paling lambat ' . $order->completed_at->copy()->addDays(config('miseku.return_days'))->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' . '. Jika ada kendala, silakan chat CS.' : 'Pesanan selesai. Jika ada kendala, silakan chat CS.'),
-                    'cancelled' => 'Pesanan dibatalkan. Lihat detail pesanan untuk informasi selengkapnya.',
+                    'cancelled' => $order->cancellations->firstWhere('cancellation_type', 'payment_timeout')?->reason ?? ($order->payments->whereIn('payment_type', ['full', 'dp'])->where('payment_status', 'expired')->isNotEmpty() ? 'Pesanan dibatalkan karena tagihan awal kedaluwarsa.' : 'Pesanan dibatalkan. Lihat detail pesanan untuk informasi selengkapnya.'),
                     'failed' => 'Pesanan gagal. Lihat detail pesanan untuk informasi selengkapnya.',
                     default => 'Lihat detail pesanan untuk informasi terbaru.',
                 };

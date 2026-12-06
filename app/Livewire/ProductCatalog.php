@@ -100,6 +100,24 @@ class ProductCatalog extends Component
         }
     }
 
+    /** Satu permintaan memperbarui kedua batas sekaligus. */
+    public function applyPriceRange(string $min, string $max): void
+    {
+        if (! in_array([$min, $max], [['', '50000'], ['50000', '150000'], ['150000', '']], true)) {
+            return;
+        }
+        $this->minPrice = $min;
+        $this->maxPrice = $max;
+        $this->resetPage();
+    }
+
+    public function clearPriceRange(): void
+    {
+        $this->minPrice = '';
+        $this->maxPrice = '';
+        $this->resetPage();
+    }
+
     public function resetFilter(): void
     {
         $this->reset(['search', 'fandomId', 'characterId', 'typeId', 'availability', 'sort', 'minPrice', 'maxPrice']);

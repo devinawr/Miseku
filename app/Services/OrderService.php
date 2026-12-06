@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Address;
 use App\Models\ArtistProfile;
 use App\Models\CartItem;
+use App\Models\Cancellation;
 use App\Models\CustomerOrder;
 use App\Models\CustomOffer;
 use App\Models\EventBooth;
@@ -567,9 +568,9 @@ class OrderService
     // =====================================================================
 
     /** Pesanan belum dibayar dibatalkan → stok kembali, tagihan ditutup. Tidak ada penalti. */
-    public function cancelUnpaid(CustomerOrder $order, string $reason, bool $notify = true): void
+    public function cancelUnpaid(CustomerOrder $order, string $reason, bool $notify = true, bool $paymentTimedOut = false): void
     {
-        DB::transaction(function () use ($order, $reason, $notify) {
+        DB::transaction(function () use ($order, $reason, $notify, $paymentTimedOut) {
             $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($order->order_status !== 'awaiting_payment') {
@@ -577,6 +578,9 @@ class OrderService
             }
 
             $order->update(['order_status' => 'cancelled']);
+            if ($paymentTimedOut) {
+                Cancellation::create(['customer_order_id' => $order->id, 'requester_id' => null, 'cancellation_type' => 'payment_timeout', 'penalty_exempt' => true, 'reason' => $reason, 'cancellation_status' => 'approved', 'resolved_at' => now()]);
+            }
             $order->payments()->where('payment_status', 'pending')->update(['payment_status' => 'failed', 'updated_at' => now()]);
             $this->restoreStock($order);
             $order->customRequest?->update(['request_status' => 'cancelled']);

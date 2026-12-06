@@ -123,10 +123,13 @@
                     <div class="mt-2 flex flex-wrap gap-1.5">
                         @foreach ([['', '50000', '≤ 50rb'], ['50000', '150000', '50–150rb'], ['150000', '', '≥ 150rb']] as [$mn, $mx, $lb])
                             <button type="button" wire:click="applyPriceRange('{{ $mn }}', '{{ $mx }}')"
-                                    class="rounded-full bg-ink-100 px-2.5 py-1 text-[11px] font-bold text-ink-600 hover:bg-brand-50 hover:text-brand-700">{{ $lb }}</button>
+                                    wire:loading.attr="disabled" wire:target="applyPriceRange"
+                                    @class(['rounded-full px-2.5 py-1 text-[11px] font-bold disabled:opacity-60', 'bg-brand-600 text-white' => $minPrice === $mn && $maxPrice === $mx, 'bg-ink-100 text-ink-600 hover:bg-brand-50 hover:text-brand-700' => ! ($minPrice === $mn && $maxPrice === $mx)])>{{ $lb }}</button>
                         @endforeach
                     </div>
                 </div>
+
+                <p wire:loading.delay.shortest wire:target="applyPriceRange,clearPriceRange,availability,fandomId,characterId,typeId,minPrice,maxPrice,sort,resetFilter" class="text-xs text-brand-700" role="status">Memperbarui hasil…</p>
 
                 <button type="button" @click="filters = false" class="ms-btn-primary w-full lg:hidden">Terapkan filter</button>
             </div>
@@ -179,7 +182,7 @@
                         </button>
                     @endif
                     @if ($minPrice !== '' || $maxPrice !== '')
-                        <button wire:click="$set('minPrice', ''); $set('maxPrice', '')" class="ms-chip bg-brand-50 text-brand-700 hover:bg-brand-100">
+                        <button wire:click="clearPriceRange" class="ms-chip bg-brand-50 text-brand-700 hover:bg-brand-100">
                             Rp{{ $minPrice !== '' ? number_format((float) $minPrice, 0, ',', '.') : '0' }} – {{ $maxPrice !== '' ? 'Rp' . number_format((float) $maxPrice, 0, ',', '.') : '∞' }}
                             <x-icon name="x" class="h-3 w-3" stroke="2.6" />
                         </button>
@@ -187,7 +190,7 @@
                 </div>
             @endif
 
-            <div wire:loading.class="opacity-50" wire:target="search,fandomId,characterId,typeId,availability,sort,minPrice,maxPrice,resetFilter,gotoPage,nextPage,previousPage" class="transition">
+            <div wire:loading.class="opacity-50" wire:target="search,fandomId,characterId,typeId,availability,sort,minPrice,maxPrice,applyPriceRange,clearPriceRange,resetFilter,gotoPage,nextPage,previousPage" class="transition">
                 @if ($products->isEmpty())
                     <x-empty-state title="Produk tidak ditemukan" icon="search"
                                    description="Coba kata kunci lain atau longgarkan filter. Mungkin artisnya belum mengunggah produk untuk kombinasi ini.">

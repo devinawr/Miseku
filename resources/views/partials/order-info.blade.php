@@ -146,7 +146,11 @@
         <h3 class="font-extrabold text-ink-900">Riwayat pembatalan / retur</h3>
         @foreach ($o->cancellations as $c)
             <div class="rounded-xl bg-ink-50 px-4 py-3" wire:key="c-{{ $c->id }}">
-                <p><b>Pembatalan</b> ({{ ['voluntary' => 'diajukan', 'settlement_timeout' => 'tidak dilunasi', 'shipping_timeout' => 'tidak dikirim'][$c->cancellation_type] }}) oleh {{ $c->requester?->name ?? 'sistem' }} — <b>{{ ['submitted' => 'Menunggu artis', 'in_discussion' => 'Diskusi lewat chat', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'][$c->cancellation_status] }}</b></p>
+                @if ($c->cancellation_type === 'payment_timeout')
+                    <p><b>Pembatalan otomatis</b> — {{ $c->type_label }}</p>
+                @else
+                    <p><b>Pembatalan</b> ({{ $c->type_label }}) oleh {{ $c->requester?->name ?? 'sistem' }} — <b>{{ $c->status_label }}</b></p>
+                @endif
                 <p class="text-ink-600">Alasan: {{ $c->reason }}</p>
                 @if ($c->artist_response)<p class="text-ink-600">Tanggapan: {{ $c->artist_response }}</p>@endif
             </div>

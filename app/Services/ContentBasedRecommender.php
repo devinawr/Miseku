@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductView;
+use App\Models\ProductVariant;
 use App\Models\SearchHistory;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -118,24 +119,32 @@ class ContentBasedRecommender
                 $sources['view']++;
             });
 
+        // Interaksi dengan varian hanya mengambil tag varian yang dipilih.
+        $addSelected = function (?Product $product, ?ProductVariant $variant, $variantId, float $value) use ($add) {
+            if (! $product) return;
+            foreach ($this->interactionAttributes($product, $variant, $variantId) as $block => $ids) {
+                foreach ($ids as $id) $add($block, $id, $value);
+            }
+        };
+
         // (d) keranjang
         CartItem::query()
             ->where('user_id', $user->id)
-            ->with(['product.character:id,fandom_id', 'product.variants.fandoms', 'product.variants.characters.fandom'])
+            ->with(['product.character:id,fandom_id', 'variant.fandoms', 'variant.characters.fandom'])
             ->get()
-            ->each(function (CartItem $c) use ($addProduct, &$sources) {
-                $addProduct($c->product, self::SIGNALS['cart']);
+            ->each(function (CartItem $c) use ($addSelected, &$sources) {
+                $addSelected($c->product, $c->variant, $c->product_variant_id, self::SIGNALS['cart']);
                 $sources['cart']++;
             });
 
         // (e) pembelian (pesanan yang tidak batal/gagal)
         OrderItem::query()
             ->whereHas('order', fn ($q) => $q->where('buyer_id', $user->id)
-                ->whereNotIn('order_status', ['cancelled', 'failed']))
-            ->with(['product.character:id,fandom_id', 'product.variants.fandoms', 'product.variants.characters.fandom'])
+                ->whereNotIn('order_status', ['cancelled', 'failed', 'awaiting_payment']))
+            ->with(['product.character:id,fandom_id', 'variant.fandoms', 'variant.characters.fandom'])
             ->get()
-            ->each(function (OrderItem $oi) use ($addProduct, &$sources) {
-                $addProduct($oi->product, self::SIGNALS['purchase']);
+            ->each(function (OrderItem $oi) use ($addSelected, &$sources) {
+                $addSelected($oi->product, $oi->variant, $oi->product_variant_id ?? ($oi->variant_name ? -1 : null), self::SIGNALS['purchase']);
                 $sources['purchase']++;
             });
 
@@ -251,6 +260,26 @@ class ContentBasedRecommender
             foreach ($variant->fandoms as $f) if ($f->status === 'active') $out['fandom'][] = $f->id;
             foreach ($variant->characters as $c) if ($c->status === 'active' && $c->fandom?->status === 'active') {
                 $out['character'][] = $c->id; $out['fandom'][] = $c->fandom_id;
+            }
+        }
+        foreach ($out as $block => $ids) $out[$block] = array_values(array_unique(array_filter($ids)));
+        return $out;
+    }
+
+    /** Produk tanpa varian: atribut utama. Varian terhapus: hanya jenis, bukan tag varian lain. */
+    private function interactionAttributes(Product $product, ?ProductVariant $variant, $variantId): array
+    {
+        $out = ['character' => [], 'fandom' => [], 'type' => array_filter([$product->merchandise_type_id])];
+        if (! $variantId) {
+            $product->loadMissing('character');
+            $out['character'][] = $product->fandom_character_id;
+            $out['fandom'][] = $product->character?->fandom_id;
+        } elseif ($variant && (int) $variant->product_id === (int) $product->id) {
+            $variant->loadMissing(['fandoms', 'characters.fandom']);
+            foreach ($variant->fandoms as $f) if ($f->status === 'active') $out['fandom'][] = $f->id;
+            foreach ($variant->characters as $c) if ($c->status === 'active' && $c->fandom?->status === 'active') {
+                $out['character'][] = $c->id;
+                $out['fandom'][] = $c->fandom_id;
             }
         }
         foreach ($out as $block => $ids) $out[$block] = array_values(array_unique(array_filter($ids)));

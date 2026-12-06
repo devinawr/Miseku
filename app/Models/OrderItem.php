@@ -28,6 +28,11 @@ class OrderItem extends Model
         return $this->belongsTo(Product::class, 'product_id');
     }
 
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
+    }
+
     public function batch(): BelongsTo
     {
         return $this->belongsTo(PoBatch::class, 'po_batch_id');

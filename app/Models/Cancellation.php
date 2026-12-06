@@ -21,7 +21,7 @@ class Cancellation extends Model
     }
 
     public const TYPE_LABELS = [
-        'voluntary' => 'Diajukan pengguna', 'settlement_timeout' => 'Lewat tenggat pelunasan', 'shipping_timeout' => 'Lewat tenggat kirim',
+        'payment_timeout' => 'Tidak dibayar dalam batas waktu', 'voluntary' => 'Diajukan pengguna', 'settlement_timeout' => 'Lewat tenggat pelunasan', 'shipping_timeout' => 'Lewat tenggat kirim',
     ];
 
     public const STATUS_LABELS = [

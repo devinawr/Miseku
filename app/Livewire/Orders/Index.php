@@ -59,7 +59,7 @@ class Index extends Component
 
         $orders = CustomerOrder::query()
             ->where('buyer_id', Auth::id())
-            ->with(['artistProfile', 'items.product.primaryImage', 'customRequest', 'payments', 'returns', 'privatePhotos'])
+            ->with(['artistProfile', 'items.product.primaryImage', 'customRequest', 'payments', 'returns', 'cancellations', 'privatePhotos'])
             ->when($statuses, fn ($q) => $q->whereIn('order_status', $statuses))
             ->orderBy('created_at', $this->dateOrder === 'asc' ? 'asc' : 'desc')->orderBy('id', $this->dateOrder === 'asc' ? 'asc' : 'desc')
             ->paginate(10);

@@ -142,9 +142,11 @@ class PaymentService
             $order = $payment->order;
 
             if (in_array($payment->payment_type, ['dp', 'full'], true) && $order->order_status === 'awaiting_payment') {
-                app(OrderService::class)->cancelUnpaid($order, $status === 'expired'
-                    ? 'Tagihan tidak dibayar sampai batas waktu.'
-                    : 'Pembayaran gagal/dibatalkan.');
+                $hours = max(1, (int) (config('miseku.payment_expiry_hours') ?: 24));
+                $timedOut = $status === 'expired' && now()->gte($payment->created_at->copy()->addHours($hours));
+                app(OrderService::class)->cancelUnpaid($order, $timedOut
+                    ? "Pesanan hangus karena tidak dibayar dalam {$hours} jam."
+                    : ($status === 'expired' ? 'Tagihan kedaluwarsa.' : 'Pembayaran gagal/dibatalkan.'), true, $timedOut);
             }
         });
     }
