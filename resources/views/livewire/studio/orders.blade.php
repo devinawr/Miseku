@@ -33,6 +33,12 @@
         </div>
     @endif
 
+    <div class="mb-4 flex items-center justify-end gap-2">
+        <label for="order-date-sort" class="text-sm font-semibold text-ink-600">Urutkan tanggal pesanan</label>
+        <select id="order-date-sort" wire:model.live="dateOrder" class="ms-select !w-auto">
+            <option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option>
+        </select>
+    </div>
     <div class="ms-card overflow-x-auto">
         <table class="w-full min-w-[720px] text-sm">
             <thead class="bg-ink-50 text-left text-xs font-bold tracking-wide text-ink-500 uppercase">
@@ -43,6 +49,7 @@
                     <tr wire:key="so-{{ $o->id }}" class="hover:bg-brand-50/40">
                         <td class="px-4 py-3">
                             <a href="{{ route('studio.orders.show', $o) }}" wire:navigate class="font-mono text-xs font-bold text-brand-700 hover:underline">{{ $o->order_code }}</a>
+                            <p class="text-xs text-ink-400">{{ $o->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</p>
                             <p class="max-w-56 truncate text-ink-600">{{ $o->order_type === 'custom' ? 'Custom: ' . $o->customRequest?->design_character : $o->items->map(fn ($i) => $i->quantity . '× ' . $i->product?->product_name)->implode(', ') }}</p>
                             @if ($o->order_type === 'pre_order' && ($bt = $o->items->first()?->batch))<p class="text-xs text-ink-400">Batch #{{ $bt->id }} · {{ $bt->status_label }}</p>@endif
                             @if ($o->cancellations->whereIn('cancellation_status', ['submitted', 'in_discussion'])->isNotEmpty())<span class="ms-chip bg-red-50 text-red-600">Pengajuan batal</span>@endif

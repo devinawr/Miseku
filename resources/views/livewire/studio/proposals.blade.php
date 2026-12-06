@@ -35,6 +35,7 @@
                     @php $label = match ($sectionKind) { 'event'=>$item->event_name, 'fandom'=>$item->fandom_name, 'character'=>$item->character_name, 'type'=>$item->type_name }; $statusLabel = ['pending'=>'Menunggu persetujuan','active'=>'Disetujui','approved'=>'Disetujui','rejected'=>'Ditolak'][$item->status] ?? $item->status; @endphp
                     <div class="flex flex-wrap items-start gap-3 px-5 py-4" wire:key="proposal-{{ $sectionKind }}-{{ $item->id }}">
                         <div class="min-w-0 flex-1"><p class="font-bold text-ink-900">{{ $label }}</p>
+                            @if ($sectionKind !== 'event' && $item->review_note)<p class="text-sm text-ink-600">Alasan admin: {{ $item->review_note }}</p>@endif
                             @if ($sectionKind === 'character')<p class="text-sm text-ink-500">Fandom: {{ $item->fandom?->fandom_name ?? '-' }}</p>@endif
                             @if ($sectionKind === 'event')<p class="text-sm text-ink-500">{{ $item->location }} · {{ $item->start_date->translatedFormat('d M Y') }} – {{ $item->end_date->translatedFormat('d M Y') }}</p>@if ($item->review_note)<p class="text-sm text-ink-600">Catatan admin: {{ $item->review_note }}</p>@endif @endif
                             <span class="ms-chip mt-1 {{ in_array($item->status, ['active','approved'], true) ? 'bg-emerald-50 text-emerald-700' : ($item->status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700') }}">{{ $statusLabel }}</span>

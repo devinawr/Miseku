@@ -31,6 +31,7 @@ use Livewire\Component;
 class MasterApproval extends Component
 {
     public array $proposalNotes = [];
+    public array $masterNotes = [];
 
     #[Url(as: 'status', except: 'pending')]
     public string $status = 'pending';
@@ -113,12 +114,16 @@ class MasterApproval extends Component
         abort_unless(Auth::user()?->isAdmin(), 403);
         DB::transaction(function () use ($kind, $id) {
             $item = $this->find($kind, $id);
-            $item->update(['status' => 'active']);
+            $item->update(['status' => 'active', 'review_note' => null]);
+            $this->notifyDecision($item, $kind, true);
 
             if ($kind === 'character') {
                 $fandom = Fandom::whereKey($item->fandom_id)->lockForUpdate()->firstOrFail();
                 if ($fandom->status === 'rejected') throw \Illuminate\Validation\ValidationException::withMessages(['action' => 'Fandom terkait ditolak; tidak dapat menyetujui karakter ini.']);
-                if ($fandom->status === 'pending') $fandom->update(['status' => 'active']);
+                if ($fandom->status === 'pending') {
+                    $fandom->update(['status' => 'active', 'review_note' => null]);
+                    $this->notifyDecision($fandom, 'fandom', true);
+                }
             }
         });
 
@@ -128,16 +133,57 @@ class MasterApproval extends Component
     public function reject(string $kind, int $id): void
     {
         abort_unless(Auth::user()?->isAdmin(), 403);
-        DB::transaction(function () use ($kind, $id) {
+        $note = trim((string) ($this->masterNotes[$kind][$id] ?? ''));
+        if (mb_strlen($note) < 5 || mb_strlen($note) > 1000) {
+            $this->addError("masterNotes.$kind.$id", 'Alasan penolakan harus 5–1000 karakter.');
+            return;
+        }
+        DB::transaction(function () use ($kind, $id, $note) {
             $item = $this->find($kind, $id);
-            $item->update(['status' => 'rejected']);
+            $item->update(['status' => 'rejected', 'review_note' => $note]);
+            $this->notifyDecision($item, $kind, false, $note);
 
             if ($kind === 'fandom') {
-                FandomCharacter::where('fandom_id', $item->id)->where('status', 'pending')->update(['status' => 'rejected']);
+                $children = FandomCharacter::where('fandom_id', $item->id)->where('status', 'pending')->lockForUpdate()->get();
+                foreach ($children as $child) {
+                    $childNote = 'Fandom terkait ditolak: ' . $note;
+                    $child->update(['status' => 'rejected', 'review_note' => $childNote]);
+                    $this->notifyDecision($child, 'character', false, $childNote);
+                }
             }
         });
-
+        unset($this->masterNotes[$kind][$id]);
         $this->refresh('Usulan ditolak. Produk yang memakainya tetap tersembunyi.');
+    }
+
+    private function notifyDecision($item, string $kind, bool $approved, string $note = ''): void
+    {
+        if (! $item->proposed_by) return;
+        $names = ['fandom' => 'fandom', 'character' => 'karakter', 'type' => 'jenis merchandise'];
+        $fields = ['fandom' => 'fandom_name', 'character' => 'character_name', 'type' => 'type_name'];
+        $label = $names[$kind]; $name = $item->{$fields[$kind]};
+        app(\App\Services\NotificationService::class)->send((int) $item->proposed_by, 'attribute',
+            'Usulan ' . $label . ($approved ? ' disetujui' : ' ditolak'),
+            "Usulan {$label} {$name} " . ($approved ? 'disetujui oleh admin.' : "ditolak. Alasan: {$note}"));
+    }
+
+    /** Similar active names are informational only; admin makes the decision. */
+    public function similar(string $kind, $row): array
+    {
+        [$model, $field] = match ($kind) {
+            'fandom' => [Fandom::class, 'fandom_name'],
+            'character' => [FandomCharacter::class, 'character_name'],
+            'type' => [MerchandiseType::class, 'type_name'],
+            'event' => [\App\Models\Event::class, 'event_name'],
+            default => abort(400),
+        };
+        $name = trim((string) $row->{$field});
+        if (mb_strlen($name) < 2) return [];
+        $term = mb_substr($name, 0, min(6, mb_strlen($name)));
+        $query = $model::query()->where($field, 'like', '%' . str_replace(['%', '_'], ['\\%', '\\_'], $term) . '%');
+        if ($kind !== 'event') $query->where('status', 'active')->where('id', '!=', $row->id);
+        if ($kind === 'character') $query->where('fandom_id', $row->fandom_id);
+        return $query->orderBy($field)->limit(5)->pluck($field)->all();
     }
 
     private function find(string $kind, int $id)

@@ -12,7 +12,7 @@ class FandomCharacter extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['fandom_id', 'character_name', 'status', 'proposed_by'];
+    protected $fillable = ['fandom_id', 'character_name', 'status', 'proposed_by', 'review_note'];
 
     public function fandom(): BelongsTo
     {

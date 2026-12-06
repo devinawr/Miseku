@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
 
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureActiveUser::class);
+
         // Admin hanya di panel admin (tidak ada beranda/belanja)
         $middleware->appendToGroup('web', \App\Http\Middleware\KeepAdminInPanel::class);
 

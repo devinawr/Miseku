@@ -1,6 +1,3 @@
-@php
-    $runLabels = ['expired' => 'Tagihan kedaluwarsa', 'po_closed' => 'PO ditutup otomatis', 'polls' => 'Voting direkap', 'settle_remind' => 'Pengingat pelunasan', 'settle_fail' => 'Gagal pelunasan (DP hangus)', 'ship_remind' => 'Pengingat kirim', 'ship_cancel' => 'Batal karena tidak dikirim', 'pickup_forfeit' => 'Pick-up event berakhir'];
-@endphp
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <x-admin-nav />
     <x-page-title title="Pengaturan & otomasi" />
@@ -22,26 +19,6 @@
         </form>
 
         <div class="space-y-6 lg:col-span-7">
-            <section class="ms-card p-5">
-                <h3 class="font-extrabold text-ink-900">Proses otomatis (timer BPMN)</h3>
-                <p class="mt-1 text-sm text-ink-600">Berjalan otomatis saat halaman dibuka (maks. 1×/menit) dan tiap 15 menit lewat <code class="rounded bg-ink-100 px-1">php artisan schedule:work</code> / cron. Tombol ini menjalankannya sekarang (sama dengan <code class="rounded bg-ink-100 px-1">php artisan miseku:tick</code>).</p>
-                <button type="button" wire:click="runAutomation" class="ms-btn-soft mt-3"><x-icon name="refresh" class="h-4.5 w-4.5" /> Jalankan sekarang</button>
-                @if ($lastRun)
-                    <ul class="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-                        @foreach ($lastRun as $k => $n)<li class="flex justify-between rounded-lg bg-ink-50 px-3 py-1.5"><span>{{ $runLabels[$k] ?? $k }}</span><b>{{ $n }}</b></li>@endforeach
-                    </ul>
-                @endif
-                <div class="mt-4 grid gap-1 text-xs text-ink-500 sm:grid-cols-2">
-                    <p>Tagihan kedaluwarsa: {{ config('miseku.payment_expiry_hours') }} jam</p>
-                    <p>Tenggat pelunasan DP: {{ config('miseku.settlement_days') }} hari</p>
-                    <p>Tenggat kirim: {{ config('miseku.shipping_days') }} hari</p>
-                    <p>Pengingat: H-{{ implode(', H-', config('miseku.reminder_days')) }}</p>
-                    <p>Masa retur: {{ config('miseku.return_days') }} hari</p>
-                    <p>Minimal penarikan: <x-rupiah :value="config('miseku.withdrawal_minimum')" /></p>
-                </div>
-                <button type="button" wire:click="recalc" class="ms-link mt-3 text-sm">Hitung ulang semua rating</button>
-            </section>
-
             <section class="ms-card overflow-x-auto p-5">
                 <h3 class="font-extrabold text-ink-900">Riwayat pengaturan</h3>
                 <table class="mt-2 w-full min-w-[560px] text-sm">

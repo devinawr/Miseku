@@ -26,7 +26,6 @@ class Register extends Component
     public string $password = '';
     public string $password_confirmation = '';
 
-    public bool $agree = false;
 
     public function mount()
     {
@@ -45,7 +44,6 @@ class Register extends Component
             'email'            => ['required', 'email', 'max:150', Rule::unique('user', 'email')],
             'phone'            => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\\-\\s]{8,20}$/'],
             'password'         => ['required', 'confirmed', Password::min(8)],
-            'agree'            => ['accepted'],
         ];
     }
 
@@ -61,17 +59,12 @@ class Register extends Component
             'password.confirmed'    => 'Konfirmasi password tidak sama.',
             'password.min'          => 'Password minimal 8 karakter.',
             'phone.regex'           => 'Nomor HP hanya boleh angka (8–20 digit).',
-            'agree.accepted'        => 'Kamu harus menyetujui ketentuan Miseku.',
         ];
     }
 
     /** Validasi per field saat user pindah input, biar errornya terasa langsung. */
     public function updated(string $property): void
     {
-        if ($property === 'agree') {
-            return;
-        }
-
         $this->validateOnly($property);
     }
 

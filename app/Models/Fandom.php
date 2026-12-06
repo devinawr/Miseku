@@ -15,7 +15,7 @@ class Fandom extends Model
     /** Tabel master tanpa created_at/updated_at di ERD. */
     public $timestamps = false;
 
-    protected $fillable = ['fandom_name', 'status', 'proposed_by'];
+    protected $fillable = ['fandom_name', 'status', 'proposed_by', 'review_note'];
 
     public function characters(): HasMany
     {

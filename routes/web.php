@@ -86,6 +86,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/', Livewire\Admin\Dashboard::class)->name('dashboard');
     Route::get('/persetujuan', Livewire\Admin\MasterApproval::class)->name('approvals');
     Route::get('/pengguna', Livewire\Admin\Users::class)->name('users');
+    Route::get('/pengguna/bukti/{logId}', function (int $logId) {
+        $log = \Illuminate\Support\Facades\DB::table('user_moderation_log')->where('id', $logId)->first();
+        abort_unless($log && $log->evidence_path && str_starts_with($log->evidence_path, 'moderation-evidence/'), 404);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($log->evidence_path), 404);
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($log->evidence_path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    })->whereNumber('logId')->name('user-evidence');
     Route::get('/produk', Livewire\Admin\Products::class)->name('products');
     Route::get('/transaksi', Livewire\Admin\Transactions::class)->name('transactions');
     Route::get('/penarikan', Livewire\Admin\Withdrawals::class)->name('withdrawals');

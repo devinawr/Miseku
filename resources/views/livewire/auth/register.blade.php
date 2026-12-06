@@ -58,14 +58,6 @@
             </div>
         </div>
 
-        <div>
-            <label class="flex cursor-pointer items-start gap-2.5 text-sm text-ink-600">
-                <input type="checkbox" wire:model="agree" class="ms-check mt-0.5">
-                <span>Saya menyetujui ketentuan layanan & kebijakan privasi Miseku.</span>
-            </label>
-            @error('agree') <p class="ms-error">{{ $message }}</p> @enderror
-        </div>
-
         <button type="submit" class="ms-btn-primary w-full !py-3 text-base" wire:loading.attr="disabled">
             <span wire:loading.remove wire:target="register">Daftar sekarang</span>
             <span wire:loading wire:target="register">Menyimpan…</span>

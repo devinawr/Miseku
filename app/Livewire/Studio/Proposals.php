@@ -130,7 +130,7 @@ class Proposals extends Component
                     $values = [$field => $this->name, 'status' => 'pending'];
                     if ($this->kind === 'character') $values['fandom_id'] = (int)$this->fandomId;
                     if ($this->kind === 'event') $values += ['artist_profile_id'=>$this->profileId(), 'location'=>$this->location, 'start_date'=>$this->startDate, 'end_date'=>$this->endDate, 'reviewed_by'=>null, 'reviewed_at'=>null, 'review_note'=>null, 'event_id'=>null];
-                    else $values['proposed_by'] = Auth::id();
+                    else { $values['proposed_by'] = Auth::id(); $values['review_note'] = null; }
                     $item ? $item->update($values) : $model::create($values);
                     app(NotificationService::class)->toAdmins('order', 'Usulan menunggu persetujuan', Auth::user()->artistProfile->shop_name . ' mengirim atau memperbarui usulan ' . $this->name . '. Periksa di Admin → Persetujuan.');
                 });

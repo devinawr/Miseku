@@ -97,7 +97,7 @@
         <x-section-heading
             :title="$rek['personal'] ? 'Rekomendasi untukmu' : 'Paling disukai kolektor'"
             :subtitle="$rek['personal']
-                ? null
+                ? 'Dihitung dari fandom favorit, pencarian, produk yang kamu lihat, keranjang, dan pembelianmu.'
                 : (auth()->check() ? 'Mulai lihat-lihat produk — rekomendasimu akan terbentuk otomatis.' : 'Masuk untuk mendapat rekomendasi sesuai fandom favoritmu.')"
             icon="sparkles" :href="$rek['personal'] ? route('recommendations') : route('catalog', ['urut' => 'rating'])" />
 
@@ -205,22 +205,4 @@
         </div>
     </section>
 
-    {{-- ======================= KENAPA MISEKU ======================= --}}
-    <section class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="grid gap-4 md:grid-cols-3">
-            @foreach ([
-                ['calendar', 'Pre-order bisa DP', 'Bayar DP dulu, pelunasan tercatat di order ID yang sama.'],
-                ['truck', 'Kirim atau ambil di event', 'Ongkir dihitung otomatis, atau ambil di booth pakai kode QR.'],
-                ['shield', 'Langsung dari artisnya', 'Setiap produk diunggah oleh artis independen pemiliknya.'],
-            ] as [$icon, $title, $text])
-                <div class="flex items-start gap-4 rounded-2xl border border-ink-200/70 bg-white p-5">
-                    <span class="ms-gradient-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-brand-700"><x-icon :name="$icon" class="h-5.5 w-5.5" /></span>
-                    <div>
-                        <p class="font-extrabold text-ink-900">{{ $title }}</p>
-                        <p class="mt-0.5 text-sm text-ink-500">{{ $text }}</p>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </section>
 </div>

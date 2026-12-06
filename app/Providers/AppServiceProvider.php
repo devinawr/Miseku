@@ -17,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Livewire must re-check role middleware on subsequent component requests.
+        \Livewire\Livewire::addPersistentMiddleware([\App\Http\Middleware\EnsureRole::class]);
+
         // Supaya translatedFormat() menghasilkan "29 September 2026", bukan bahasa Inggris.
         Carbon::setLocale(config('app.locale'));
 

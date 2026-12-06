@@ -35,6 +35,15 @@ class Orders extends Component
     #[Url]
     public string $q = '';
 
+    #[Url(as: 'tanggal', except: 'desc')]
+    public string $dateOrder = 'desc';
+
+    public function updatedDateOrder(): void
+    {
+        $this->dateOrder = in_array($this->dateOrder, ['asc', 'desc'], true) ? $this->dateOrder : 'desc';
+        $this->resetPage();
+    }
+
     /** Filter pesanan PO per batch (dari tombol "Pesanan" di menu Batch PO). Kosong = semua PO. */
     #[Url]
     public ?int $batch = null;
@@ -85,7 +94,7 @@ class Orders extends Component
             }))
             ->when($statuses, fn ($w) => $w->whereIn('order_status', $statuses))
             ->when($this->q, fn ($w) => $w->where(fn ($x) => $x->where('order_code', 'like', "%{$this->q}%")->orWhereHas('buyer', fn ($b) => $b->where('name', 'like', "%{$this->q}%"))))
-            ->orderByRaw('shipping_deadline IS NULL, shipping_deadline')->latest('created_at')->latest('id')
+            ->orderBy('created_at', $this->dateOrder === 'asc' ? 'asc' : 'desc')->orderBy('id', $this->dateOrder === 'asc' ? 'asc' : 'desc')
             ->paginate(15);
 
         // pilihan batch untuk filter di tab PO (hanya batch milik toko ini)

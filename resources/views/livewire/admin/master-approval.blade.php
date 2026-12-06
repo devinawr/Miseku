@@ -49,19 +49,31 @@
                     <div class="flex flex-wrap items-center gap-4 border-b border-ink-100 px-5 py-3.5 last:border-0" wire:key="{{ $sec['kind'] }}-{{ $row->id }}">
                         <div class="min-w-0 flex-1 basis-60">
                             <p class="font-bold text-ink-900">{{ ($sec['name'])($row) }}</p>
+                            @if ($status === 'pending')
+                                @php $similar = $this->similar($sec['kind'], $row); @endphp
+                                <p class="text-xs text-ink-500">{{ $similar ? 'Nama mirip yang sudah ada: '.implode(', ', $similar) : 'Tidak ditemukan nama mirip; periksa daftar sebelum memutuskan.' }}</p>
+                            @elseif ($row->review_note)
+                                <p class="text-xs text-ink-600">Alasan: {{ $row->review_note }}</p>
+                            @endif
                             <p class="text-xs text-ink-500">
                                 @if ($m = ($sec['meta'])($row)) {{ $m }} · @endif
                                 Diusulkan oleh {{ $row->proposer?->name ?? 'admin / data awal' }} ·
                                 dipakai {{ $used }} produk
                             </p>
                         </div>
+                        @if ($row->status === 'pending')
+                        <div class="w-full sm:w-60">
+                            <label class="text-xs text-ink-600">Alasan jika ditolak <span class="text-red-600">*</span></label>
+                            <input wire:model="masterNotes.{{ $sec['kind'] }}.{{ $row->id }}" class="ms-input !py-2" maxlength="1000" placeholder="Alasan penolakan">
+                            @error('masterNotes.' . $sec['kind'] . '.' . $row->id)<p class="ms-error">{{ $message }}</p>@enderror
+                        </div>
                         <div class="flex gap-2">
-                            @if ($row->status !== 'active')
+                            @if ($row->status === 'pending')
                                 <button type="button" wire:click="approve('{{ $sec['kind'] }}', {{ $row->id }})" class="ms-btn-primary !px-4 !py-2 text-sm">
                                     <x-icon name="check" class="h-4 w-4" stroke="2.4" /> Setujui
                                 </button>
                             @endif
-                            @if ($row->status !== 'rejected')
+                            @if ($row->status === 'pending')
                                 <button type="button" wire:click="reject('{{ $sec['kind'] }}', {{ $row->id }})"
                                         wire:confirm="Tolak usulan ini?{{ $used ? ' ' . $used . ' produk yang memakainya akan tetap tersembunyi.' : '' }}"
                                         class="ms-btn-ghost !px-4 !py-2 text-sm hover:text-red-600">
@@ -69,6 +81,7 @@
                                 </button>
                             @endif
                         </div>
+                        @endif
                     </div>
                 @empty
                     <p class="px-5 py-6 text-sm text-ink-500">Tidak ada data.</p>
@@ -86,6 +99,8 @@
                     <p class="font-bold text-ink-900">{{ $proposal->event_name }}</p>
                     <p class="text-xs text-ink-500">Diusulkan oleh {{ $proposal->artistProfile?->shop_name ?? 'Toko tidak tersedia' }} · {{ $proposal->location }} · {{ $proposal->start_date->format('d M Y') }} – {{ $proposal->end_date->format('d M Y') }}</p>
                     @if ($status === 'pending')
+                        @php $similarEvents = $this->similar('event', $proposal); @endphp
+                        <p class="text-xs text-ink-500">{{ $similarEvents ? 'Event mirip yang sudah ada: '.implode(', ', $similarEvents) : 'Tidak ditemukan nama event mirip; periksa tanggal dan lokasi.' }}</p>
                         <label class="ms-label" for="approval-event-note-{{ $proposal->id }}">Alasan penolakan <span class="text-red-600" aria-label="wajib jika menolak">*</span> <span class="font-normal text-ink-500">jika menolak</span></label>
                         <input id="approval-event-note-{{ $proposal->id }}" wire:model="proposalNotes.{{ $proposal->id }}" class="ms-input" placeholder="Alasan penolakan">
                         @error('proposalNotes.' . $proposal->id)<p class="ms-error">{{ $message }}</p>@enderror

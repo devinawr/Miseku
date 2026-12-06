@@ -12,7 +12,7 @@ class MerchandiseType extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['type_name', 'status', 'proposed_by'];
+    protected $fillable = ['type_name', 'status', 'proposed_by', 'review_note'];
 
     public function scopeActive(Builder $q): Builder
     {
