@@ -20,7 +20,7 @@
                 </div>
                 @if ($this->addresses->isEmpty())
                     <p class="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                        Kamu belum punya alamat. Tambahkan di <a href="{{ route('account', ['tab' => 'alamat']) }}" wire:navigate class="font-bold underline">Akun → Alamat</a>, atau pilih ambil di booth event (kalau tersedia).
+                        Kamu belum punya alamat. Tambahkan di <a href="{{ route('account', ['tab' => 'alamat']) }}" wire:navigate class="font-bold underline">Akun → Alamat</a>@unless ($this->offer), atau pilih ambil di booth event (kalau tersedia)@endunless.
                     </p>
                 @else
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -55,7 +55,7 @@
                             @if ($this->offer)
                                 @php $req = $this->offer->request; @endphp
                                 <p class="mt-1 font-bold text-ink-900">{{ $req->design_character }} · {{ $req->merchandiseType?->type_name }}</p>
-                                <p class="text-sm text-ink-500">{{ $req->quantity }} pcs · estimasi {{ $this->offer->estimated_days }} hari pengerjaan</p>
+                                <p class="text-sm text-ink-500">{{ $req->quantity }} pcs · {{ $this->offer->estimated_completion_date ? 'estimasi selesai ' . $this->offer->estimated_completion_date->translatedFormat('d M Y') : 'estimasi ' . $this->offer->estimated_days . ' hari pengerjaan' }}</p>
                             @endif
                             @foreach ($pkg['rows'] as $row)
                                 @php $p = $row['product']; $batch = $row['batch']; @endphp

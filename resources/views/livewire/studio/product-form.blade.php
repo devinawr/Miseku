@@ -171,7 +171,7 @@
                 <h2 class="font-extrabold text-ink-900">Varian produk (opsional)</h2>
                 <p class="ms-hint">Tambahkan karakter atau pilihan lain dengan foto dan stok masing-masing. Untuk PO, angka menjadi kuota per varian per batch. Harga sama untuk semua varian.</p>
                 @foreach ($variants as $i => $variant)
-                    <div class="grid gap-3 rounded-xl border border-ink-200 p-3 sm:grid-cols-3" wire:key="variant-form-{{ $i }}">
+                    <div class="grid gap-3 rounded-xl border border-ink-200 p-3 sm:grid-cols-3" wire:key="variant-form-{{ $variant['key'] }}">
                         <label><span class="ms-label">Nama varian</span><input class="ms-input" wire:model.blur="variants.{{ $i }}.name" maxlength="100">
                             @error('variants.'.$i.'.name') <span class="ms-error">{{ $message }}</span> @enderror</label>
                         <label><span class="ms-label">{{ $isPo ? 'Kuota per batch (pcs)' : 'Stok (pcs)' }}</span><input type="number" min="0" class="ms-input" wire:model.blur="variants.{{ $i }}.stock">
@@ -182,18 +182,22 @@
                             @error('variantPhotos.'.$i) <span class="ms-error">{{ $message }}</span> @enderror
                             <button type="button" wire:click="removeVariant({{ $i }})" class="ms-link mt-2 text-xs">Hapus varian</button>
                         </div>
-                        <label class="sm:col-span-3"><span class="ms-label">Tag fandom varian (boleh lebih dari satu)</span>
-                            <select multiple wire:model="variants.{{ $i }}.fandom_ids" class="ms-select" size="4">
-                                @foreach ($this->fandoms->where('status', 'active') as $f) <option value="{{ $f->id }}">{{ $f->fandom_name }}</option> @endforeach
-                            </select><span class="ms-hint">Gunakan Ctrl/Command untuk memilih beberapa.</span>
-                            @error('variants.'.$i.'.fandom_ids.*') <span class="ms-error">{{ $message }}</span> @enderror
-                        </label>
-                        <label class="sm:col-span-3"><span class="ms-label">Tag karakter varian (boleh lebih dari satu)</span>
-                            <select multiple wire:model="variants.{{ $i }}.character_ids" class="ms-select" size="5">
-                                @foreach ($this->variantCharacters as $c) <option value="{{ $c->id }}">{{ $c->fandom->fandom_name }} — {{ $c->character_name }}</option> @endforeach
-                            </select><span class="ms-hint">Fandom karakter ikut menjadi tag produk.</span>
-                            @error('variants.'.$i.'.character_ids.*') <span class="ms-error">{{ $message }}</span> @enderror
-                        </label>
+                        @if (!empty($variant['legacy_tags']))
+                            <div class="sm:col-span-3 ms-hint">Varian ini memiliki beberapa tag lama; tag tersebut tetap disimpan.
+                                <button type="button" wire:click="replaceLegacyVariantTags({{ $i }})" wire:confirm="Ganti tag lama dengan satu fandom dan satu karakter? Perubahan berlaku setelah produk disimpan." class="ms-link">Ganti tag varian</button>
+                            </div>
+                        @else
+                            <label><span class="ms-label">Fandom varian</span>
+                                <select wire:model.live="variants.{{ $i }}.fandom_id" class="ms-select"><option value="">Pilih fandom</option>
+                                    @foreach ($this->fandoms->where('status', 'active') as $f)<option value="{{ $f->id }}">{{ $f->fandom_name }}</option>@endforeach
+                                </select>@error('variants.'.$i.'.fandom_id') <span class="ms-error">{{ $message }}</span> @enderror
+                            </label>
+                            <label><span class="ms-label">Karakter varian</span>
+                                <select wire:model="variants.{{ $i }}.character_id" class="ms-select" @disabled(empty($variant['fandom_id']))><option value="">Pilih karakter</option>
+                                    @foreach ($this->variantCharacters->where('fandom_id', $variant['fandom_id'] ?: 0) as $c)<option value="{{ $c->id }}">{{ $c->character_name }}</option>@endforeach
+                                </select>@error('variants.'.$i.'.character_id') <span class="ms-error">{{ $message }}</span> @enderror
+                            </label>
+                        @endif
                     </div>
                 @endforeach
                 @error('variants') <p class="ms-error">{{ $message }}</p> @enderror

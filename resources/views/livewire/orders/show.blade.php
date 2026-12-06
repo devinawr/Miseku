@@ -117,7 +117,7 @@
                         @if ($activeReturn)
                             <p class="text-sm text-ink-600">Status retur: <b>{{ $activeReturn->status_label }}</b></p>
                             @if ($activeReturn->artist_response)<p class="text-sm">Tanggapan artis: {{ $activeReturn->artist_response }}</p>@endif
-                            @foreach ($activeReturn->privatePhotos as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link text-sm">Lihat foto bukti</a>@endforeach
+                            @foreach ($activeReturn->privatePhotos as $ph)<x-image-preview :src="route('orders.proof', $ph)">Lihat foto bukti</x-image-preview>@endforeach
                             @if ($activeReturn->return_status === 'processing')
                                 @if ($activeReturn->return_address)<p class="whitespace-pre-line text-sm"><b>Alamat retur:</b> {{ $activeReturn->return_address }}</p>
                                     @if (! $activeReturn->return_sent_at)

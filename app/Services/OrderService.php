@@ -132,6 +132,7 @@ class OrderService
     /** Checkout custom dengan skema pembayaran yang dipilih artis di penawaran. */
     public function checkoutCustom(User $buyer, CustomOffer $offer, array $ship, ?int $addressId): CustomerOrder
     {
+        Fail::unless(($ship['method'] ?? 'courier') === 'courier', 'Pesanan custom hanya dapat dikirim melalui kurir.');
         return DB::transaction(function () use ($buyer, $offer, $ship, $addressId) {
             $request = \App\Models\CustomRequest::whereKey($offer->custom_request_id)->lockForUpdate()->firstOrFail();
             $offer = CustomOffer::whereKey($offer->id)->where('custom_request_id', $request->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
@@ -314,7 +315,7 @@ class OrderService
             ]);
 
             $this->notify->send($order->buyer_id, 'po_settlement', 'Pelunasan berhasil', "Pelunasan {$order->order_code} sebesar " . Money::rp($payment->amount) . ' diterima. Artis akan segera mengirim pesananmu.', $order);
-            $this->notify->send($order->artistProfile->user_id, 'po_settlement', 'Pesanan sudah lunas — siap dikirim', "Pembeli melunasi {$order->order_code}. " . ($order->isCourier() ? 'Kirim paling lambat ' . $order->shipping_deadline->translatedFormat('d M Y') . '.' : 'Siapkan untuk pengambilan di booth.'), $order);
+            $this->notify->send($order->artistProfile->user_id, 'po_settlement', 'Pesanan sudah lunas — siap dikirim', "Pembeli melunasi {$order->order_code}. " . ($order->isCourier() ? 'Kirim paling lambat ' . $order->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') . '.' : 'Siapkan untuk pengambilan di booth.'), $order);
 
             return;
         }
@@ -322,7 +323,9 @@ class OrderService
         $values = ['order_status' => 'paid'];
         if ($order->order_type === 'custom' && ! $order->custom_estimate_at) {
             $offer = CustomOffer::where('custom_request_id', $order->custom_request_id)->where('artist_profile_id', $order->artist_profile_id)->where('offer_status', 'selected')->first();
-            if ($offer) $values['custom_estimate_at'] = ($payment->paid_at ?: now())->copy()->addDays((int) $offer->estimated_days);
+            if ($offer) $values['custom_estimate_at'] = $offer->estimated_completion_date
+                ? \Carbon\Carbon::parse($offer->estimated_completion_date->format('Y-m-d'), 'Asia/Jakarta')->endOfDay()->utc()
+                : ($payment->paid_at ?: now())->copy()->addDays((int) $offer->estimated_days);
         }
         if ($order->order_type === 'ready_stock' && $order->isCourier()) {
             $values['shipping_deadline'] = now()->addDays(config('miseku.shipping_days'));
@@ -339,7 +342,7 @@ class OrderService
         return match ($order->order_type) {
             'pre_order' => 'Produksi dimulai setelah PO ditutup dan target minimum tercapai.',
             'custom'    => 'Artis akan mulai mengerjakan pesanan custom-mu.',
-            default     => $order->isCourier() ? 'Artis wajib mengirim paling lambat ' . optional($order->shipping_deadline)->translatedFormat('d M Y') . '.' : 'Tunggu info pengambilan di booth.',
+            default     => $order->isCourier() ? 'Artis wajib mengirim paling lambat ' . $order->shipping_deadline?->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') . '.' : 'Tunggu info pengambilan di booth.',
         };
     }
 
@@ -396,7 +399,7 @@ class OrderService
                 $this->payments->createInvoice($order, 'settlement', $rest);
 
                 $this->notify->send($order->buyer_id, 'po_settlement', 'Tagihan pelunasan terbit',
-                    "Produksi {$order->order_code} selesai. Lunasi sisa " . Money::rp($rest) . ' paling lambat ' . $order->settlement_deadline->translatedFormat('d M Y H:i') . '. Lewat tenggat, pesanan gagal dan DP hangus.', $order);
+                    "Produksi {$order->order_code} selesai. Lunasi sisa " . Money::rp($rest) . ' paling lambat ' . $order->settlement_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan gagal dan DP hangus.', $order);
 
                 return;
             }
@@ -470,7 +473,7 @@ class OrderService
             Fail::unless((bool) $pickup, 'QR tidak dikenal.');
             Fail::unless($pickup->booth->artist_profile_id === $artist->id, 'QR ini untuk booth artis lain.');
             Fail::unless($pickup->pickup_status === 'not_picked_up', $pickup->pickup_status === 'picked_up'
-                ? 'Pesanan ini sudah diambil pada ' . $pickup->picked_up_at->translatedFormat('d M Y H:i') . '.'
+                ? 'Pesanan ini sudah diambil pada ' . $pickup->picked_up_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB.'
                 : 'Pengambilan ini sudah hangus (event berakhir).');
             Fail::unless($pickup->order->order_status === 'ready_for_pickup', 'Pesanan belum berstatus siap diambil.');
 

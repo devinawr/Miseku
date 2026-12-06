@@ -27,7 +27,7 @@
                             <td class="px-4 py-3"><x-order-status :order="$o" />
                                 @if ($o->order_status === 'shipped' && $o->shipping_method === 'courier')
                                     @if ($o->delivered_at)<p class="mt-1 text-xs">Tiba dicatat: {{ $o->delivered_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</p>@endif
-                                    <br><button class="ms-link text-xs" wire:click="toggleAutoHold({{ $o->id }})">{{ $o->auto_complete_hold ? 'Lepas penundaan otomatis' : 'Tunda penyelesaian otomatis (kendala)' }}</button>
+
                                 @endif
                             </td>
                         </tr>

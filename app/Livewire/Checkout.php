@@ -114,7 +114,7 @@ class Checkout extends Component
                     'label' => 'Pesanan custom', 'qty' => (int) $o->request->quantity, 'subtotal' => (float) $o->offer_price,
                     'first' => $o->payment_scheme === 'dp' ? (float) $o->dp_amount : null, 'rows' => [],
                 ]],
-                'pickupAllowed' => true,
+                'pickupAllowed' => false,
             ];
         } else {
             foreach ($this->lines as $i => $line) {

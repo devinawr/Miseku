@@ -32,7 +32,7 @@ class Show extends Component
 
     public $offer_price = null;
 
-    public $estimated_days = 14;
+    public string $estimated_completion_date = '';
 
     public string $payment_scheme = 'full';
     public $dp_amount = null;
@@ -72,11 +72,11 @@ class Show extends Component
 
         $this->validate([
             'offer_price'    => 'required|numeric|min:10000',
-            'estimated_days' => 'required|integer|min:1|max:180',
+            'estimated_completion_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:' . now('Asia/Jakarta')->toDateString()],
             'note'           => 'nullable|string|max:1000',
             'payment_scheme' => 'required|in:full,dp',
             'dp_amount' => $this->payment_scheme === 'dp' ? 'required|integer|min:1|lt:offer_price' : 'nullable',
-        ], [], ['offer_price' => 'harga', 'estimated_days' => 'estimasi hari']);
+        ], [], ['offer_price' => 'harga', 'estimated_completion_date' => 'tanggal estimasi selesai']);
 
         $wasEditing = $this->editing;
         $ok = $this->attempt(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($profile) {
@@ -88,7 +88,8 @@ class Show extends Component
             Fail::unless($existing?->offer_status !== 'rejected', 'Penawaranmu sudah ditolak pembeli, jadi tidak bisa menawar lagi untuk permintaan ini.');
             Fail::unless($existing?->offer_status !== 'selected', 'Penawaranmu sudah dipilih pembeli.');
 
-            $data = ['offer_price' => $this->offer_price, 'estimated_days' => $this->estimated_days, 'note' => $this->note ?: null, 'offer_status' => 'pending', 'payment_scheme' => $this->payment_scheme, 'dp_amount' => $this->payment_scheme === 'dp' ? $this->dp_amount : null];
+            $days = max(1, (int) now('Asia/Jakarta')->startOfDay()->diffInDays(\Carbon\Carbon::parse($this->estimated_completion_date, 'Asia/Jakarta')->startOfDay()));
+            $data = ['offer_price' => $this->offer_price, 'estimated_days' => $days, 'estimated_completion_date' => $this->estimated_completion_date, 'note' => $this->note ?: null, 'offer_status' => 'pending', 'payment_scheme' => $this->payment_scheme, 'dp_amount' => $this->payment_scheme === 'dp' ? $this->dp_amount : null];
             $isUpdate = $existing?->offer_status === 'pending';
             $old = $existing ? (float) $existing->offer_price : null;
 
@@ -99,9 +100,9 @@ class Show extends Component
             $price = Money::rp($this->offer_price);
             $isUpdate
                 ? app(NotificationService::class)->send($r->buyer_id, 'custom', 'Penawaran custom diperbarui',
-                    "{$profile->shop_name} mengubah penawaran \"{$r->design_character}\"" . ($old !== (float) $this->offer_price ? ' dari ' . Money::rp($old) : '') . " menjadi {$price} (estimasi {$this->estimated_days} hari).")
+                    "{$profile->shop_name} mengubah penawaran \"{$r->design_character}\"" . ($old !== (float) $this->offer_price ? ' dari ' . Money::rp($old) : '') . " menjadi {$price} (estimasi selesai {$this->estimated_completion_date} WIB).")
                 : app(NotificationService::class)->send($r->buyer_id, 'custom', 'Penawaran custom baru',
-                    "{$profile->shop_name} menawar \"{$r->design_character}\" seharga {$price} (estimasi {$this->estimated_days} hari).");
+                    "{$profile->shop_name} menawar \"{$r->design_character}\" seharga {$price} (estimasi selesai {$this->estimated_completion_date} WIB).");
         }), $wasEditing ? 'Penawaran diperbarui, pembeli sudah dikabari.' : 'Penawaran terkirim ke pembeli.');
 
         if ($ok !== false) {
@@ -119,7 +120,7 @@ class Show extends Component
             return;
         }
         $this->offer_price = (int) $offer->offer_price;
-        $this->estimated_days = $offer->estimated_days;
+        $this->estimated_completion_date = $offer->estimated_completion_date?->format('Y-m-d') ?? now('Asia/Jakarta')->addDays((int) $offer->estimated_days)->toDateString();
         $this->payment_scheme = $offer->payment_scheme ?: 'full';
         $this->dp_amount = $offer->dp_amount;
         $this->note = (string) $offer->note;

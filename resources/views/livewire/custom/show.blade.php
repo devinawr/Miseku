@@ -15,7 +15,7 @@
             <p class="text-sm text-ink-500">Budget: <b class="text-ink-800"><x-rupiah :value="$r->budget_price" /></b></p>
             <p class="whitespace-pre-line text-sm text-ink-700">{{ $r->specification }}</p>
             @if ($images->isNotEmpty())
-                <div class="flex flex-wrap gap-2">@foreach ($images as $img)<a href="{{ $img->url }}" target="_blank"><img src="{{ $img->url }}" class="h-20 w-20 rounded-xl object-cover" alt=""></a>@endforeach</div>
+                <div class="flex flex-wrap gap-2">@foreach ($images as $img)<x-image-preview :src="$img->url"><img src="{{ $img->url }}" class="h-20 w-20 rounded-xl object-cover" alt=""></x-image-preview>@endforeach</div>
             @endif
             @if ($r->order)
                 <a href="{{ $isOwner ? route('orders.show', $r->order) : route('studio.orders.show', $r->order) }}" wire:navigate class="ms-btn-soft w-full">Lihat pesanan {{ $r->order->order_code }}</a>
@@ -39,7 +39,7 @@
                         @if ($editing)<p class="ms-hint !mt-0">Misalnya setelah diskusi di chat harga disepakati turun. Pembeli akan menerima notifikasi perubahan.</p>@endif
                         <div class="grid gap-3 sm:grid-cols-2">
                             <label class="block"><span class="ms-label">Harga total (Rp)</span><input type="number" step="1000" wire:model="offer_price" class="ms-input">@error('offer_price')<p class="ms-error">{{ $message }}</p>@enderror</label>
-                            <label class="block"><span class="ms-label">Estimasi pengerjaan (hari)</span><input type="number" wire:model="estimated_days" class="ms-input">@error('estimated_days')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                            <label class="block"><span class="ms-label">Estimasi tanggal selesai <span class="text-red-600">*</span></span><input type="date" min="{{ now('Asia/Jakarta')->toDateString() }}" wire:model="estimated_completion_date" class="ms-input">@error('estimated_completion_date')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         </div>
                         <label class="block"><span class="ms-label">Skema pembayaran <span class="text-red-600">*</span></span>
                             <select wire:model.live="payment_scheme" class="ms-input"><option value="full">Bayar penuh</option><option value="dp">DP dan pelunasan</option></select>
@@ -68,7 +68,7 @@
                         <span class="text-sm text-amber-500">★ {{ number_format((float) $of->artistProfile->rating, 1) }}</span>
                         <span class="ms-chip ms-chip-muted ml-auto">{{ $of->status_label }}</span>
                     </div>
-                    <p class="mt-2 text-xl font-extrabold text-ink-900"><x-rupiah :value="$of->offer_price" /> <span class="text-sm font-normal text-ink-500">· {{ $of->estimated_days }} hari</span></p>
+                    <p class="mt-2 text-xl font-extrabold text-ink-900"><x-rupiah :value="$of->offer_price" /> <span class="text-sm font-normal text-ink-500">· {{ $of->estimated_completion_date ? 'Estimasi selesai ' . $of->estimated_completion_date->translatedFormat('d M Y') : $of->estimated_days . ' hari' }}</span></p>
                     <p class="text-sm">{{ $of->payment_scheme === 'dp' ? 'DP ' . \App\Support\Money::rp($of->dp_amount) . ' + ongkir; sisa dibayar setelah produksi.' : 'Bayar penuh' }}</p>
                     @if ($of->note)<p class="mt-1 text-sm text-ink-600">{{ $of->note }}</p>@endif
                     <div class="mt-3 flex flex-wrap gap-2">

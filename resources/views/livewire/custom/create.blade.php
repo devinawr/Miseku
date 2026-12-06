@@ -27,7 +27,7 @@
             </label>
         </div>
         <label class="block">
-            <span class="ms-label">Spesifikasi</span>
+            <span class="ms-label">Spesifikasi <span class="text-red-600">*</span></span>
             <textarea wire:model="specification" rows="5" class="ms-input" placeholder="Ukuran, bahan, warna, pose, tenggat yang diinginkan, dll."></textarea>
             @error('specification')<p class="ms-error">{{ $message }}</p>@enderror
         </label>

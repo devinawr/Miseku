@@ -29,7 +29,7 @@
                 <a href="{{ route('studio.custom.show', $of->custom_request_id) }}" wire:navigate class="flex flex-wrap items-center gap-3 px-5 py-4 hover:bg-brand-50" wire:key="of-{{ $of->id }}">
                     <div class="min-w-0 flex-1">
                         <p class="font-bold text-ink-900">{{ $of->request->design_character }} · {{ $of->request->merchandiseType?->type_name }}</p>
-                        <p class="text-sm text-ink-500"><x-rupiah :value="$of->offer_price" /> · {{ $of->estimated_days }} hari · {{ $of->created_at->translatedFormat('d M Y') }}</p>
+                        <p class="text-sm text-ink-500"><x-rupiah :value="$of->offer_price" /> · {{ $of->estimated_completion_date ? 'Estimasi selesai ' . $of->estimated_completion_date->translatedFormat('d M Y') : $of->estimated_days . ' hari' }} · {{ $of->created_at->translatedFormat('d M Y') }}</p>
                     </div>
                     @if ($of->request->order && $of->offer_status === 'selected')<span class="ms-chip ms-chip-po">{{ $of->request->order->order_code }}</span>@endif
                     <span class="ms-chip ms-chip-muted">{{ $of->status_label }}</span>

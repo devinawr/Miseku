@@ -79,17 +79,29 @@ class ProductForm extends Component
 
     public function addVariant(): void
     {
-        if (count($this->variants) < 20) $this->variants[] = ['id' => null, 'name' => '', 'stock' => '0', 'original_stock' => null, 'image_url' => null, 'fandom_ids' => [], 'character_ids' => []];
+        if (count($this->variants) < 20) {
+            $index = $this->variants ? max(array_keys($this->variants)) + 1 : 0;
+            $this->variants[$index] = ['key' => (string) \Illuminate\Support\Str::uuid(), 'id' => null, 'name' => '', 'stock' => '0', 'original_stock' => null, 'image_url' => null, 'fandom_id' => '', 'character_id' => '', 'legacy_tags' => false];
+        }
     }
 
     public function removeVariant(int $index): void
     {
         unset($this->variants[$index], $this->variantPhotos[$index]);
-        $old = $this->variants; $photos = $this->variantPhotos;
-        $this->variants = []; $this->variantPhotos = [];
-        foreach ($old as $key => $row) {
-            $new = count($this->variants); $this->variants[] = $row;
-            if (isset($photos[$key])) $this->variantPhotos[$new] = $photos[$key];
+    }
+
+    public function replaceLegacyVariantTags(int $index): void
+    {
+        if (! isset($this->variants[$index])) return;
+        $this->variants[$index]['legacy_tags'] = false;
+        $this->variants[$index]['fandom_id'] = '';
+        $this->variants[$index]['character_id'] = '';
+    }
+
+    public function updatedVariants($value, $key): void
+    {
+        if (preg_match('/^(\d+)\.fandom_id$/', (string) $key, $match)) {
+            $this->variants[(int) $match[1]]['character_id'] = '';
         }
     }
 
@@ -142,8 +154,10 @@ class ProductForm extends Component
             $this->variants = $product->variants->map(fn ($v) => [
                 'id' => $v->id, 'name' => $v->name, 'stock' => (string) $v->stock,
                 'original_stock' => $v->stock, 'image_url' => $v->image_url,
-                'fandom_ids' => $v->fandoms->pluck('id')->map(fn ($id) => (string) $id)->all(),
-                'character_ids' => $v->characters->pluck('id')->map(fn ($id) => (string) $id)->all(),
+                'key' => (string) \Illuminate\Support\Str::uuid(),
+                'fandom_id' => (string) ($v->fandoms->first()?->id ?? $v->characters->first()?->fandom_id ?? ''),
+                'character_id' => (string) ($v->characters->first()?->id ?? ''),
+                'legacy_tags' => $v->fandoms->count() > 1 || $v->characters->count() > 1,
             ])->all();
 
             $batch = $product->batches()->where('batch_status', 'open')->latest('id')->first();
@@ -381,10 +395,8 @@ class ProductForm extends Component
             'variants' => ['array', 'max:20'],
             'variants.*.name' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:99999'],
-            'variants.*.fandom_ids' => ['array', 'max:30'],
-            'variants.*.fandom_ids.*' => ['integer', Rule::exists('fandom', 'id')->where('status', 'active')],
-            'variants.*.character_ids' => ['array', 'max:30'],
-            'variants.*.character_ids.*' => ['integer', Rule::exists('fandom_character', 'id')->where('status', 'active')->where(fn ($query) => $query->whereIn('fandom_id', Fandom::where('status', 'active')->select('id')))],
+            'variants.*.fandom_id' => ['nullable', 'integer', Rule::exists('fandom', 'id')->where('status', 'active')],
+            'variants.*.character_id' => ['nullable', 'integer', Rule::exists('fandom_character', 'id')->where('status', 'active')],
             'variantPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
@@ -438,6 +450,10 @@ class ProductForm extends Component
         }
 
         foreach ($this->variants as $i => $row) {
+            if (empty($row['legacy_tags']) && !empty($row['character_id']) &&
+                ! FandomCharacter::active()->whereKey($row['character_id'])->where('fandom_id', $row['fandom_id'] ?: 0)->exists()) {
+                $this->addError('variants.'.$i.'.character_id', 'Karakter harus berasal dari fandom yang dipilih.'); return null;
+            }
             if (! isset($this->variantPhotos[$i]) && empty($row['id'])) {
                 $this->addError('variantPhotos.'.$i, 'Foto varian wajib diunggah.'); return null;
             }
@@ -519,8 +535,11 @@ class ProductForm extends Component
             if (isset($this->variantPhotos[$i])) $url = '/uploads/'.$this->variantPhotos[$i]->store('products/variants', 'uploads');
             Fail::unless((bool) $url, 'Foto varian wajib diunggah.');
             $variant->fill(['name' => trim($row['name']), 'stock' => $stock, 'image_url' => $url, 'is_active' => true])->save();
-            $variant->fandoms()->sync(array_unique(array_map('intval', $row['fandom_ids'] ?? [])));
-            $variant->characters()->sync(array_unique(array_map('intval', $row['character_ids'] ?? [])));
+            // Varian lama bertag banyak tetap utuh sampai artis memilih untuk menggantinya.
+            if (empty($row['legacy_tags']) || ! $variant->exists) {
+                $variant->fandoms()->sync(empty($row['fandom_id']) ? [] : [(int) $row['fandom_id']]);
+                $variant->characters()->sync(empty($row['character_id']) ? [] : [(int) $row['character_id']]);
+            }
             $kept[] = $variant->id; $total += $stock;
         }
         if ($existing->isNotEmpty()) ProductVariant::whereIn('id', $existing->keys()->diff($kept))->update(['is_active' => false]);

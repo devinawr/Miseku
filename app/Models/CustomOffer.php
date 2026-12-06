@@ -10,11 +10,11 @@ class CustomOffer extends Model
 {
     protected $table = 'custom_offer';
 
-    protected $fillable = ['custom_request_id', 'artist_profile_id', 'offer_price', 'estimated_days', 'note', 'offer_status', 'payment_scheme', 'dp_amount'];
+    protected $fillable = ['custom_request_id', 'artist_profile_id', 'offer_price', 'estimated_days', 'estimated_completion_date', 'note', 'offer_status', 'payment_scheme', 'dp_amount'];
 
     protected function casts(): array
     {
-        return ['offer_price' => 'decimal:2', 'estimated_days' => 'integer', 'dp_amount' => 'decimal:2'];
+        return ['offer_price' => 'decimal:2', 'estimated_days' => 'integer', 'estimated_completion_date' => 'date', 'dp_amount' => 'decimal:2'];
     }
 
     public const STATUS_LABELS = ['pending' => 'Menunggu jawaban', 'selected' => 'Dipilih', 'rejected' => 'Ditolak', 'cancelled' => 'Tidak dipilih'];

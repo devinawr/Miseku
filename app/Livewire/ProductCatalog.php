@@ -59,6 +59,21 @@ class ProductCatalog extends Component
     #[Url(as: 'max', except: '')]
     public string $maxPrice = '';
 
+    /** Kembali ke katalog dengan filter dan halaman yang sedang dipilih. */
+    #[Computed]
+    public function returnUrl(): string
+    {
+        $query = array_filter([
+            'q' => $this->search, 'fandom' => $this->fandomId,
+            'karakter' => $this->characterId, 'tipe' => $this->typeId,
+            'status' => $this->availability === 'semua' ? '' : $this->availability,
+            'urut' => $this->sort === 'terbaru' ? '' : $this->sort,
+            'min' => $this->minPrice, 'max' => $this->maxPrice,
+            'page' => $this->getPage() > 1 ? $this->getPage() : '',
+        ], fn ($value) => $value !== '');
+        return route('catalog') . ($query ? '?' . http_build_query($query) : '');
+    }
+
     public function mount(): void
     {
         // Datang dari kotak cari di header (/katalog?q=...) → langsung dicatat.

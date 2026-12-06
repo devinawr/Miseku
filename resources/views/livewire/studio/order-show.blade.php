@@ -105,7 +105,7 @@
                 <section class="ms-card space-y-3 p-5">
                     <h3 class="font-extrabold text-red-700">Retur — {{ $activeReturn->status_label }}</h3>
                     <p class="text-sm text-ink-700">"{{ $activeReturn->reason }}"</p>
-                    <div class="flex flex-wrap gap-2">@foreach ($activeReturn->photos as $ph)<a href="{{ $ph->url }}" target="_blank"><img src="{{ $ph->url }}" class="h-16 w-16 rounded-lg object-cover" alt=""></a>@endforeach</div>
+                    <div class="flex flex-wrap gap-2">@foreach ($activeReturn->photos as $ph)<x-image-preview :src="$ph->url"><img src="{{ $ph->url }}" class="h-16 w-16 rounded-lg object-cover" alt=""></x-image-preview>@endforeach</div>
                     <label class="ms-label">Catatan <span class="text-red-600" aria-label="wajib jika menolak">*</span> jika menolak (opsional jika menerima)</label>
                     <textarea wire:model="note" rows="2" class="ms-input" placeholder="Catatan untuk pembeli"></textarea>
                     @error('note')<p class="ms-error">{{ $message }}</p>@enderror
@@ -128,7 +128,7 @@
                             <p class="ms-hint">Menunggu pembeli mengisi kurir, resi, dan foto paket.</p>
                         @else
                             <p class="text-sm">Kurir: <b>{{ $activeReturn->return_courier }}</b> · Resi: <b>{{ $activeReturn->return_tracking }}</b></p>
-                            @foreach ($activeReturn->privatePhotos as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link text-sm">Lihat foto bukti</a>@endforeach
+                            @foreach ($activeReturn->privatePhotos as $ph)<x-image-preview :src="route('orders.proof', $ph)">Lihat foto bukti</x-image-preview>@endforeach
                         <p class="ms-hint">Setelah barang retur sampai, periksa lalu putuskan. Sesuai → refund penuh ke pembeli (dipotong dari saldo tersediamu).</p>
                         <div class="flex gap-2">
                             <button type="button" wire:click="inspectReturn({{ $activeReturn->id }}, false)" class="ms-btn-ghost flex-1">Tidak sesuai</button>

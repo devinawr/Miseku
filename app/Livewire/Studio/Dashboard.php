@@ -79,6 +79,7 @@ class Dashboard extends Component
     {
         $product = $this->own($id);
         $product->update(['product_status' => $product->product_status === 'active' ? 'inactive' : 'active']);
+        unset($this->products, $this->stats);
 
         $this->dispatch('toast', message: $product->product_status === 'active'
             ? 'Produk ditampilkan lagi di katalog.'
