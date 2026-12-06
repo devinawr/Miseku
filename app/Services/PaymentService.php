@@ -83,7 +83,7 @@ class PaymentService
     public function expireIfDue(Payment $payment): bool
     {
         $payment->refresh();
-        if ($payment->payment_type === 'refund' || $payment->payment_status !== 'pending' || now()->lt($payment->created_at->copy()->addHours((int) config('miseku.payment_expiry_hours', 24)))) return false;
+        if ($payment->payment_type === 'refund' || $payment->payment_status !== 'pending' || now()->lt($payment->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))) return false;
         if ($this->midtrans->isLive() && $payment->snap_token) {
             try {
                 $status = $this->midtrans->statusForExpiry($payment->midtrans_order_id);

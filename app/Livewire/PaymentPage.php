@@ -112,7 +112,7 @@ class PaymentPage extends Component
         return view('livewire.payment-page', [
             'live'     => app(MidtransGateway::class)->isLive(),
             'gateway'  => app(MidtransGateway::class),
-            'expires'  => $this->payment->created_at->copy()->addHours((int) config('miseku.payment_expiry_hours')),
+            'expires'  => $this->payment->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))),
         ]);
     }
 }

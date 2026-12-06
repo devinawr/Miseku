@@ -30,6 +30,24 @@ class Index extends Component
     #[Url]
     public string $tab = 'semua';
 
+    #[Url(as: 'tanggal', except: 'desc')]
+    public string $dateOrder = 'desc';
+
+    public function mount(): void
+    {
+        // Saat pembeli membuka daftar, periksa tagihan awal yang sudah jatuh tempo.
+        \App\Models\Payment::where('payment_status', 'pending')->whereIn('payment_type', ['full', 'dp'])
+            ->where('created_at', '<=', now()->subHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))
+            ->whereHas('order', fn ($q) => $q->where('buyer_id', Auth::id())->where('order_status', 'awaiting_payment'))
+            ->orderBy('id')->limit(25)->get()->each(fn ($payment) => app(\App\Services\PaymentService::class)->expireIfDue($payment));
+    }
+
+    public function updatedDateOrder(): void
+    {
+        $this->dateOrder = in_array($this->dateOrder, ['asc', 'desc'], true) ? $this->dateOrder : 'desc';
+        $this->resetPage();
+    }
+
     public function updatedTab(): void
     {
         $this->resetPage();
@@ -43,7 +61,7 @@ class Index extends Component
             ->where('buyer_id', Auth::id())
             ->with(['artistProfile', 'items.product.primaryImage', 'customRequest', 'payments', 'returns', 'privatePhotos'])
             ->when($statuses, fn ($q) => $q->whereIn('order_status', $statuses))
-            ->latest('created_at')->latest('id')
+            ->orderBy('created_at', $this->dateOrder === 'asc' ? 'asc' : 'desc')->orderBy('id', $this->dateOrder === 'asc' ? 'asc' : 'desc')
             ->paginate(10);
 
         $counts = CustomerOrder::where('buyer_id', Auth::id())

@@ -116,9 +116,9 @@
                 <div>
                     <p class="mb-2 text-xs font-extrabold tracking-wide text-ink-500 uppercase">Rentang harga</p>
                     <div class="flex items-center gap-2">
-                        <input type="number" min="0" step="1000" wire:model.live.debounce.600ms="minPrice" placeholder="Min" class="ms-input !px-3 !py-2">
+                        <input type="number" min="0" step="1" wire:model.live.debounce.600ms="minPrice" placeholder="Min" class="ms-input !px-3 !py-2">
                         <span class="text-ink-400">–</span>
-                        <input type="number" min="0" step="1000" wire:model.live.debounce.600ms="maxPrice" placeholder="Maks" class="ms-input !px-3 !py-2">
+                        <input type="number" min="0" step="1" wire:model.live.debounce.600ms="maxPrice" placeholder="Maks" class="ms-input !px-3 !py-2">
                     </div>
                     <div class="mt-2 flex flex-wrap gap-1.5">
                         @foreach ([['', '50000', '≤ 50rb'], ['50000', '150000', '50–150rb'], ['150000', '', '≥ 150rb']] as [$mn, $mx, $lb])

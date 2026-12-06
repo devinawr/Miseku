@@ -38,7 +38,7 @@
                         <h2 class="font-extrabold text-ink-900">{{ $editing ? 'Ubah penawaran' : ($myOffer ? 'Kirim penawaran lagi' : 'Beri penawaran') }}</h2>
                         @if ($editing)<p class="ms-hint !mt-0">Misalnya setelah diskusi di chat harga disepakati turun. Pembeli akan menerima notifikasi perubahan.</p>@endif
                         <div class="grid gap-3 sm:grid-cols-2">
-                            <label class="block"><span class="ms-label">Harga total (Rp)</span><input type="number" step="1000" wire:model="offer_price" class="ms-input">@error('offer_price')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                            <label class="block"><span class="ms-label">Harga total (Rp)</span><input type="number" step="1" wire:model="offer_price" class="ms-input">@error('offer_price')<p class="ms-error">{{ $message }}</p>@enderror</label>
                             <label class="block"><span class="ms-label">Estimasi tanggal selesai <span class="text-red-600">*</span></span><input type="date" min="{{ now('Asia/Jakarta')->toDateString() }}" wire:model="estimated_completion_date" class="ms-input">@error('estimated_completion_date')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         </div>
                         <label class="block"><span class="ms-label">Skema pembayaran <span class="text-red-600">*</span></span>

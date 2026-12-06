@@ -79,10 +79,25 @@ class ProductForm extends Component
 
     public function addVariant(): void
     {
+        if (! $this->variants) {
+            // Produk utama menjadi varian pertama; foto mengikuti foto sampul produk.
+            $this->addBaseVariant();
+        }
         if (count($this->variants) < 20) {
             $index = $this->variants ? max(array_keys($this->variants)) + 1 : 0;
             $this->variants[$index] = ['key' => (string) \Illuminate\Support\Str::uuid(), 'id' => null, 'name' => '', 'stock' => '0', 'original_stock' => null, 'image_url' => null, 'fandom_id' => '', 'character_id' => '', 'legacy_tags' => false];
         }
+    }
+
+    public function addBaseVariant(): void
+    {
+        if (count($this->variants) >= 20 || collect($this->variants)->contains(fn ($v) => ! empty($v['use_main_photo']))) return;
+        $character = FandomCharacter::whereKey($this->fandom_character_id)->first();
+        $index = $this->variants ? max(array_keys($this->variants)) + 1 : 0;
+        $this->variants[$index] = ['key' => (string) \Illuminate\Support\Str::uuid(), 'id' => null,
+            'name' => $character?->character_name ?? '', 'stock' => $this->variants ? '0' : $this->stock,
+            'original_stock' => null, 'image_url' => null, 'fandom_id' => $this->fandom_id,
+            'character_id' => $this->fandom_character_id, 'legacy_tags' => false, 'use_main_photo' => true];
     }
 
     public function removeVariant(int $index): void
@@ -194,11 +209,11 @@ class ProductForm extends Component
             return null;
         }
 
-        return DesignOption::with('poll')
+        $option = DesignOption::with('poll')
             ->whereKey($this->designOptionId)
             ->whereHas('poll', fn ($q) => $q->where('artist_profile_id', Auth::user()->artistProfile->id)->where('poll_status', 'completed'))
-            ->whereDoesntHave('product')
-            ->first();
+            ->whereDoesntHave('product')->first();
+        return $option && $option->poll->winner()?->id === $option->id ? $option : null;
     }
 
     // ---------- Pilihan dropdown ----------
@@ -228,7 +243,7 @@ class ProductForm extends Component
     #[Computed]
     public function variantCharacters()
     {
-        return FandomCharacter::active()->whereHas('fandom', fn ($q) => $q->where('status', 'active'))
+        return FandomCharacter::whereIn('status', self::SELECTABLE)->whereHas('fandom', fn ($q) => $q->whereIn('status', self::SELECTABLE))
             ->with('fandom')->orderBy('character_name')->get();
     }
 
@@ -395,8 +410,8 @@ class ProductForm extends Component
             'variants' => ['array', 'max:20'],
             'variants.*.name' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:99999'],
-            'variants.*.fandom_id' => ['nullable', 'integer', Rule::exists('fandom', 'id')->where('status', 'active')],
-            'variants.*.character_id' => ['nullable', 'integer', Rule::exists('fandom_character', 'id')->where('status', 'active')],
+            'variants.*.fandom_id' => ['nullable', 'integer', Rule::exists('fandom', 'id')->whereIn('status', self::SELECTABLE)],
+            'variants.*.character_id' => ['nullable', 'integer', Rule::exists('fandom_character', 'id')->whereIn('status', self::SELECTABLE)],
             'variantPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
@@ -451,12 +466,15 @@ class ProductForm extends Component
 
         foreach ($this->variants as $i => $row) {
             if (empty($row['legacy_tags']) && !empty($row['character_id']) &&
-                ! FandomCharacter::active()->whereKey($row['character_id'])->where('fandom_id', $row['fandom_id'] ?: 0)->exists()) {
+                ! FandomCharacter::whereIn('status', self::SELECTABLE)->whereKey($row['character_id'])->where('fandom_id', $row['fandom_id'] ?: 0)->exists()) {
                 $this->addError('variants.'.$i.'.character_id', 'Karakter harus berasal dari fandom yang dipilih.'); return null;
             }
-            if (! isset($this->variantPhotos[$i]) && empty($row['id'])) {
+            if (! isset($this->variantPhotos[$i]) && empty($row['id']) && empty($row['use_main_photo'])) {
                 $this->addError('variantPhotos.'.$i, 'Foto varian wajib diunggah.'); return null;
             }
+        }
+        if ($this->designOptionId && ! $this->product && ! $this->designOption) {
+            $this->addError('action', 'PO hanya dapat dibuat dari desain pemenang voting yang memiliki suara.'); return null;
         }
         $shop = Auth::user()->artistProfile;
         $isPo = $this->availability_type === 'pre_order';
@@ -494,9 +512,9 @@ class ProductForm extends Component
                 'product_status'      => $data['publish'] ? 'active' : 'inactive',
             ])->save();
 
+            $this->syncPhotos($product);
             $this->syncVariants($product, $isPo);
             $this->syncBatch($product, $isPo);
-            $this->syncPhotos($product);
 
             // item keranjang yang tak lagi valid dibiarkan — halaman keranjang menandainya.
             return $product;
@@ -533,6 +551,17 @@ class ProductForm extends Component
             }
             $url = $variant->image_url;
             if (isset($this->variantPhotos[$i])) $url = '/uploads/'.$this->variantPhotos[$i]->store('products/variants', 'uploads');
+            elseif (! $url && ! empty($row['use_main_photo'])) {
+                $main = $product->images()->first()?->url;
+                Fail::unless((bool) $main, 'Foto produk utama wajib tersedia sebagai foto varian pertama.');
+                // Salin agar mengganti foto sampul di kemudian hari tidak merusak foto varian.
+                if (str_starts_with($main, '/uploads/')) {
+                    $source = substr($main, strlen('/uploads/'));
+                    $target = 'products/variants/'.(string) \Illuminate\Support\Str::uuid().'.'.pathinfo($source, PATHINFO_EXTENSION);
+                    Fail::unless(Storage::disk('uploads')->copy($source, $target), 'Foto varian utama tidak dapat disalin.');
+                    $url = '/uploads/'.$target;
+                } else $url = $main;
+            }
             Fail::unless((bool) $url, 'Foto varian wajib diunggah.');
             $variant->fill(['name' => trim($row['name']), 'stock' => $stock, 'image_url' => $url, 'is_active' => true])->save();
             // Varian lama bertag banyak tetap utuh sampai artis memilih untuk menggantinya.

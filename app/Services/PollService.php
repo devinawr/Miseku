@@ -66,8 +66,10 @@ class PollService
             $winner = $poll->winner();
             $votes = $winner?->votes()->count() ?? 0;
 
-            $this->notify->send($poll->artistProfile->user_id, 'design_poll', 'Voting kamu selesai',
-                "Voting \"{$poll->poll_title}\" selesai. Pemenang: " . ($winner?->description ?: 'Opsi #' . $winner?->id) . " ({$votes} suara). Buka PO desain pemenang dari Studio → Voting.");
+            $message = $winner
+                ? "Voting \"{$poll->poll_title}\" selesai. Pemenang: " . ($winner->description ?: 'Opsi #' . $winner->id) . " ({$votes} suara). Buka PO desain pemenang dari Studio → Voting."
+                : "Voting \"{$poll->poll_title}\" selesai tanpa suara. Tidak ada pemenang dan PO pemenang tidak dapat dibuka.";
+            $this->notify->send($poll->artistProfile->user_id, 'design_poll', 'Voting kamu selesai', $message);
 
             DesignVote::where('design_poll_id', $poll->id)->pluck('user_id')->unique()->each(fn ($uid) => $this->notify->send($uid, 'design_poll', 'Hasil voting desain',
                 "Voting \"{$poll->poll_title}\" dari {$poll->artistProfile->shop_name} selesai. Desain pemenang: " . ($winner?->description ?: 'Opsi #' . $winner?->id) . '. Pantau PO-nya!', null, false));

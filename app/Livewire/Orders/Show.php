@@ -57,6 +57,11 @@ class Show extends Component
     {
         $me = Auth::user();
         abort_unless($order->buyer_id === $me->id || $me->isAdmin(), 404);
+        if ($order->order_status === 'awaiting_payment') {
+            $pending = $order->payments()->whereIn('payment_type', ['full', 'dp'])->where('payment_status', 'pending')->first();
+            if ($pending) app(PaymentService::class)->expireIfDue($pending);
+            $order->refresh();
+        }
         $this->order = $order;
 
         foreach ($order->items as $item) {
@@ -77,6 +82,13 @@ class Show extends Component
     public function cancelUnpaid(): void
     {
         abort_unless($this->mine(), 403);
+        $pending = $this->order->payments()->whereIn('payment_type', ['full', 'dp'])->where('payment_status', 'pending')->first();
+        if ($pending && now()->gte($pending->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))) {
+            app(PaymentService::class)->expireIfDue($pending);
+            $this->reload();
+            if ($pending->fresh()->payment_status === 'pending') $this->addError('action', 'Status pembayaran sedang diperiksa. Hubungi admin jika masih menunggu.');
+            return;
+        }
         $this->attempt(fn () => app(OrderService::class)->cancelUnpaid($this->order, 'Dibatalkan oleh pembeli sebelum membayar.'), 'Pesanan dibatalkan.');
         $this->reload();
     }

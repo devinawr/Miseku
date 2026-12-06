@@ -54,7 +54,7 @@ class MidtransGateway
     {
         return DB::transaction(function () use ($payment) {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
-            if ($payment->payment_status !== 'pending' || now()->gte($payment->created_at->copy()->addHours((int) config('miseku.payment_expiry_hours', 24)))) return null;
+            if ($payment->payment_status !== 'pending' || now()->gte($payment->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))) return null;
             if ($payment->snap_token && $payment->snap_token_expires_at?->isFuture()) return $payment->snap_token;
             /** @var CustomerOrder $order */
             $order = $payment->order()->with('buyer')->first();
@@ -69,7 +69,7 @@ class MidtransGateway
                     'name' => mb_substr($payment->type_label . ' ' . $order->order_code, 0, 50),
                 ]],
                 'enabled_payments' => ['bca_va', 'bni_va', 'bri_va', 'permata_va', 'echannel', 'other_va', 'qris', 'gopay', 'shopeepay'],
-                'expiry'           => ['start_time' => $payment->created_at->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'), 'unit' => 'hour', 'duration' => (int) config('miseku.payment_expiry_hours', 24)],
+                'expiry'           => ['start_time' => $payment->created_at->copy()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'), 'unit' => 'hour', 'duration' => max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))],
                 'callbacks'        => ['finish' => route('payments.show', $payment)],
             ]);
 
@@ -81,7 +81,7 @@ class MidtransGateway
 
             $token = $res->json('token');
             if (! is_string($token) || $token === '') return null;
-            $payment->update(['snap_token' => $token, 'snap_token_expires_at' => $payment->created_at->copy()->addHours((int) config('miseku.payment_expiry_hours', 24))]);
+            $payment->update(['snap_token' => $token, 'snap_token_expires_at' => $payment->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24)))]);
             return $token;
         });
     }

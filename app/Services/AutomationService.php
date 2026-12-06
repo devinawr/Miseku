@@ -40,7 +40,7 @@ class AutomationService
 
         // 1) tagihan kedaluwarsa
         Payment::where('payment_status', 'pending')->where('payment_type', '!=', 'refund')
-            ->where('created_at', '<=', now()->subHours((int) config('miseku.payment_expiry_hours')))
+            ->where('created_at', '<=', now()->subHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))
             ->get()->each(function (Payment $p) use (&$log) {
                 if ($this->payments->expireIfDue($p)) $log['expired']++;
             });

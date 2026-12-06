@@ -37,7 +37,7 @@
 
     <div class="space-y-4">
         @forelse ($polls as $poll)
-            @php $winner = $poll->poll_status === 'completed' ? $poll->options->sortBy([['votes_count', 'desc'], ['id', 'asc']])->first() : null; @endphp
+            @php $winner = $poll->poll_status === 'completed' && $poll->votes_count > 0 ? $poll->options->sortBy([['votes_count', 'desc'], ['id', 'asc']])->first() : null; @endphp
             <div class="ms-card p-5" wire:key="sp-{{ $poll->id }}">
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('polls.show', $poll) }}" wire:navigate class="font-extrabold text-ink-900 hover:text-brand-700">{{ $poll->poll_title }}</a>
@@ -72,6 +72,9 @@
                         </div>
                     @endforeach
                 </div>
+                @if ($poll->poll_status === 'completed' && ! $winner)
+                    <p class="mt-3 text-sm text-ink-500">Voting selesai tanpa suara. Tidak ada pemenang untuk membuka PO.</p>
+                @endif
                 @if ($winner)
                     <div class="mt-3">
                         @if ($winner->product)

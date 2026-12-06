@@ -22,7 +22,7 @@
             </label>
             <label class="block">
                 <span class="ms-label">Budget total (Rp)</span>
-                <input type="number" min="10000" step="1000" wire:model="budget_price" class="ms-input">
+                <input type="number" min="10000" step="1" wire:model="budget_price" class="ms-input">
                 @error('budget_price')<p class="ms-error">{{ $message }}</p>@enderror
             </label>
         </div>

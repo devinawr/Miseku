@@ -41,8 +41,9 @@ class DesignPoll extends Model
     /** Opsi pemenang = suara terbanyak; seri → opsi yang lebih dulu dibuat. */
     public function winner(): ?DesignOption
     {
-        return $this->options()->withCount('votes')->get()
+        $winner = $this->options()->withCount('votes')->get()
             ->sortBy([['votes_count', 'desc'], ['id', 'asc']])->first();
+        return $winner && $winner->votes_count > 0 ? $winner : null;
     }
 
     public function getStatusLabelAttribute(): string

@@ -155,7 +155,7 @@
                         <label for="price" class="ms-label">Harga</label>
                         <div class="relative">
                             <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-bold text-ink-500">Rp</span>
-                            <input id="price" type="number" inputmode="numeric" min="1000" step="500" wire:model.blur="price" class="ms-input pl-11" placeholder="45000">
+                            <input id="price" type="number" inputmode="numeric" min="1000" step="1" wire:model.blur="price" class="ms-input pl-11" placeholder="45000">
                         </div>
                         @error('price') <p class="ms-error">{{ $message }}</p> @enderror
                     </div>
@@ -170,13 +170,15 @@
             <section class="ms-card space-y-4 p-5 sm:p-6">
                 <h2 class="font-extrabold text-ink-900">Varian produk (opsional)</h2>
                 <p class="ms-hint">Tambahkan karakter atau pilihan lain dengan foto dan stok masing-masing. Untuk PO, angka menjadi kuota per varian per batch. Harga sama untuk semua varian.</p>
+                @if (count($variants))<p class="ms-hint">Produk utama dihitung sebagai satu varian. Periksa nama, stok/kuota, fandom dan karakter tiap varian.</p>@endif
                 @foreach ($variants as $i => $variant)
                     <div class="grid gap-3 rounded-xl border border-ink-200 p-3 sm:grid-cols-3" wire:key="variant-form-{{ $variant['key'] }}">
                         <label><span class="ms-label">Nama varian</span><input class="ms-input" wire:model.blur="variants.{{ $i }}.name" maxlength="100">
                             @error('variants.'.$i.'.name') <span class="ms-error">{{ $message }}</span> @enderror</label>
                         <label><span class="ms-label">{{ $isPo ? 'Kuota per batch (pcs)' : 'Stok (pcs)' }}</span><input type="number" min="0" class="ms-input" wire:model.blur="variants.{{ $i }}.stock">
                             @error('variants.'.$i.'.stock') <span class="ms-error">{{ $message }}</span> @enderror</label>
-                        <div><span class="ms-label">Foto varian</span>
+                        <div><span class="ms-label">Foto varian <span class="text-red-600">*</span></span>
+                            @if (!empty($variant['use_main_photo']))<p class="ms-hint">Varian utama: memakai foto sampul produk jika tidak memilih foto lain.</p>@endif
                             @if (!empty($variant['image_url'])) <img src="{{ $variant['image_url'] }}" class="mb-2 h-16 w-16 rounded object-cover" alt=""> @endif
                             <input type="file" wire:model="variantPhotos.{{ $i }}" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm">
                             @error('variantPhotos.'.$i) <span class="ms-error">{{ $message }}</span> @enderror
@@ -189,7 +191,7 @@
                         @else
                             <label><span class="ms-label">Fandom varian</span>
                                 <select wire:model.live="variants.{{ $i }}.fandom_id" class="ms-select"><option value="">Pilih fandom</option>
-                                    @foreach ($this->fandoms->where('status', 'active') as $f)<option value="{{ $f->id }}">{{ $f->fandom_name }}</option>@endforeach
+                                    @foreach ($this->fandoms as $f)<option value="{{ $f->id }}">{{ $f->fandom_name }}</option>@endforeach
                                 </select>@error('variants.'.$i.'.fandom_id') <span class="ms-error">{{ $message }}</span> @enderror
                             </label>
                             <label><span class="ms-label">Karakter varian</span>
@@ -202,6 +204,10 @@
                 @endforeach
                 @error('variants') <p class="ms-error">{{ $message }}</p> @enderror
                 @error('action') <p class="ms-error">{{ $message }}</p> @enderror
+                @if ($product && count($variants) && !collect($variants)->contains(fn ($v) => !empty($v['use_main_photo'])))
+                    <button type="button" wire:click="addBaseVariant" class="ms-btn-ghost">+ Tambahkan produk utama sebagai varian</button>
+                    <p class="ms-hint">Untuk produk lama yang sudah punya varian: tambahkan hanya jika produk utama belum ada di daftar. Isi stoknya tanpa menggandakan stok yang sudah tercatat.</p>
+                @endif
                 <button type="button" wire:click="addVariant" class="ms-btn-soft" @disabled(count($variants) >= 20)>+ Tambah varian</button>
                 <div wire:loading wire:target="variantPhotos" class="ms-hint">Mengunggah foto varian…</div>
             </section>
@@ -254,7 +260,7 @@
                                 <label for="dp_amount" class="ms-label">Nominal DP</label>
                                 <div class="relative">
                                     <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-bold text-ink-500">Rp</span>
-                                    <input id="dp_amount" type="number" min="1000" step="500" wire:model.blur="dp_amount" class="ms-input pl-11">
+                                    <input id="dp_amount" type="number" min="1000" step="1" wire:model.blur="dp_amount" class="ms-input pl-11">
                                 </div>
                                 @error('dp_amount') <p class="ms-error">{{ $message }}</p> @enderror
                             </div>

@@ -1,6 +1,9 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
     <x-page-title title="Pesanan saya" subtitle="Lacak status pembayaran, produksi, pengiriman, dan pengambilan di event." />
 
+    <label class="mb-4 block max-w-xs"><span class="ms-label">Urutkan tanggal pesanan</span>
+        <select wire:model.live="dateOrder" class="ms-select"><option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option></select>
+    </label>
     <div class="ms-scroll-x mb-5 flex gap-1.5">
         @foreach (\App\Livewire\Orders\Index::TABS as $key => [$label, $st])
             @php $n = $st ? collect($st)->sum(fn ($s) => $counts[$s] ?? 0) : $counts->sum(); @endphp
@@ -55,7 +58,7 @@
                         @endif
                     </p>
                     @if ($first?->variant_name) <p class="text-xs text-brand-700">Varian: {{ $first->variant_name }}</p> @endif
-                    <p class="text-sm text-ink-500">{{ $order->artistProfile->shop_name }} · {{ $order->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</p>
+                    <p class="text-sm text-ink-500">{{ $order->artistProfile->shop_name }} · {{ $order->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</p>
                     <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
                         <span class="font-extrabold text-ink-900"><x-rupiah :value="$order->total_amount" /></span>
                         @if ($pending)<span class="ms-chip bg-amber-100 text-amber-800">Tagihan {{ $pending->type_label }} <x-rupiah :value="$pending->amount" /></span>@endif
