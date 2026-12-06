@@ -38,7 +38,7 @@
                         <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Batas pembayaran: <b>{{ $pending->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24)))->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</b>. Bila tidak dibayar dalam {{ (config('miseku.payment_expiry_hours') ?: 24) }} jam, pesanan dibatalkan dan tercatat di Batal / gagal.</p>
                     @endif
                     @if ($pending && $o->order_status === 'awaiting_payment' && now()->gte($pending->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24)))))
-                        <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Batas pembayaran terlewati. Status pembayaran sedang diperiksa; muat ulang atau hubungi admin jika masih menunggu.</p>
+                        <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Batas pembayaran terlewati. Muat ulang halaman untuk memperbarui status pesanan.</p>
                     @elseif ($pending)
                         <a href="{{ route('payments.show', $pending) }}" class="ms-btn-primary w-full"> {{ $pending->payment_type === 'full' ? $pending->type_label : 'Bayar ' . $pending->type_label }}<x-rupiah :value="$pending->amount" /></a>
                     @elseif ($o->order_status === 'awaiting_settlement')

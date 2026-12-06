@@ -79,11 +79,31 @@ class PaymentService
         });
     }
 
-    /** Kedaluwarsa tagihan; cek provider dulu bila token pernah diterbitkan. */
+    /** Tagihan awal langsung dibatalkan saat kedaluwarsa; pelunasan tetap diverifikasi seperti sebelumnya. */
     public function expireIfDue(Payment $payment): bool
     {
         $payment->refresh();
         if ($payment->payment_type === 'refund' || $payment->payment_status !== 'pending' || now()->lt($payment->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))) return false;
+
+        if (in_array($payment->payment_type, ['full', 'dp'], true) && $payment->order->order_status === 'awaiting_payment') {
+            // Putuskan di database tanpa menunggu koneksi Midtrans. markFailed melakukan lock dan idempoten.
+            $this->markFailed($payment, 'expired');
+            $payment->refresh();
+            if ($payment->payment_status !== 'expired') return false;
+            if ($this->midtrans->isLive() && $payment->snap_token) {
+                try {
+                    // Upaya menutup transaksi di provider. Pembayaran terlambat yang masuk melalui
+                    // webhook tetap dicatat dan masuk proses refund oleh markSuccess().
+                    $status = $this->midtrans->expireTransaction($payment->midtrans_order_id);
+                    if (! $status) \Illuminate\Support\Facades\Log::warning('Transaksi kedaluwarsa perlu rekonsiliasi Midtrans', ['payment_id' => $payment->id]);
+                    elseif (in_array($status['transaction_status'] ?? '', ['settlement', 'capture'], true)) $this->handleMidtrans($status);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Transaksi kedaluwarsa perlu rekonsiliasi Midtrans', ['payment_id' => $payment->id]);
+                }
+            }
+            return true;
+        }
+
         if ($this->midtrans->isLive() && $payment->snap_token) {
             try {
                 $status = $this->midtrans->statusForExpiry($payment->midtrans_order_id);

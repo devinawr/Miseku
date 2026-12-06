@@ -86,7 +86,7 @@ class Show extends Component
         if ($pending && now()->gte($pending->created_at->copy()->addHours(max(1, (int) (config('miseku.payment_expiry_hours') ?: 24))))) {
             app(PaymentService::class)->expireIfDue($pending);
             $this->reload();
-            if ($pending->fresh()->payment_status === 'pending') $this->addError('action', 'Status pembayaran sedang diperiksa. Hubungi admin jika masih menunggu.');
+            if ($pending->fresh()->payment_status === 'pending') $this->addError('action', 'Status pesanan berubah. Muat ulang atau hubungi admin.');
             return;
         }
         $this->attempt(fn () => app(OrderService::class)->cancelUnpaid($this->order, 'Dibatalkan oleh pembeli sebelum membayar.'), 'Pesanan dibatalkan.');

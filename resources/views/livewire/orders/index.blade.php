@@ -1,9 +1,12 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
     <x-page-title title="Pesanan saya" subtitle="Lacak status pembayaran, produksi, pengiriman, dan pengambilan di event." />
 
-    <label class="mb-4 block max-w-xs"><span class="ms-label">Urutkan tanggal pesanan</span>
-        <select wire:model.live="dateOrder" class="ms-select"><option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option></select>
-    </label>
+    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <label for="buyer-order-date-sort" class="text-sm font-semibold text-ink-600">Urutkan tanggal pesanan</label>
+        <select id="buyer-order-date-sort" wire:model.live="dateOrder" class="ms-select !w-auto">
+            <option value="desc">Terbaru dahulu</option><option value="asc">Terlama dahulu</option>
+        </select>
+    </div>
     <div class="ms-scroll-x mb-5 flex gap-1.5">
         @foreach (\App\Livewire\Orders\Index::TABS as $key => [$label, $st])
             @php $n = $st ? collect($st)->sum(fn ($s) => $counts[$s] ?? 0) : $counts->sum(); @endphp

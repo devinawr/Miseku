@@ -97,7 +97,7 @@ class MidtransGateway
     /** Minta provider menutup transaksi aktif sebelum mengembalikan stok. */
     public function expireTransaction(string $id): ?array
     {
-        $res = $this->http()->post($this->apiUrl() . '/v2/' . urlencode($id) . '/expire');
+        $res = $this->http()->timeout(2)->post($this->apiUrl() . '/v2/' . urlencode($id) . '/expire');
         return $res->successful() && is_array($res->json()) ? $res->json() : null;
     }
 
