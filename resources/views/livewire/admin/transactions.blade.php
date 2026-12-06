@@ -75,11 +75,17 @@
                                 @if ($r->refund_method === 'manual_transfer' && ! $r->refundBankAccount)
                                     <a href="{{ route('chat', ['with' => $r->order->buyer_id, 'pesanan' => $r->customer_order_id]) }}" wire:navigate class="ms-btn-ghost !py-1.5 text-xs">Minta rekening pembeli</a>
                                 @endif
-                                @if (isset($refundReadyAt) && $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount)
-                                <input type="file" wire:model="proof.{{ $r->id }}" accept="image/*" class="w-48 text-xs">
-                                <button type="button" wire:click="completeRefund({{ $r->id }})" class="ms-btn-primary !py-1.5 text-xs">Tandai sudah ditransfer</button>
-                                @error('proof.' . $r->id)<p class="ms-error w-full">{{ $message }}</p>@enderror
-                                @endif
+                                @php $canCompleteRefund = $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount; @endphp
+                                <div class="w-full space-y-2 sm:w-auto">
+                                    <label for="refund-proof-{{ $r->id }}" class="block text-xs font-semibold text-ink-700">Foto bukti transfer <span class="text-red-600">*</span></label>
+                                    <input id="refund-proof-{{ $r->id }}" type="file" wire:model="proof.{{ $r->id }}" accept="image/*" class="block w-48 text-xs">
+                                    @error('proof.' . $r->id)<p class="ms-error">{{ $message }}</p>@enderror
+                                    <p class="text-xs text-ink-500">Unggah bukti setelah transfer dilakukan. Foto dikirim saat refund ditandai selesai.</p>
+                                    @unless ($canCompleteRefund)
+                                        <p class="text-xs text-amber-700">Konfirmasi transfer tersedia setelah tenggat terpenuhi dan rekening tersedia. Muat ulang halaman bila waktunya sudah tiba.</p>
+                                    @endunless
+                                    <button type="button" wire:click="completeRefund({{ $r->id }})" wire:loading.attr="disabled" wire:target="proof.{{ $r->id }},completeRefund" @disabled(! $canCompleteRefund) class="ms-btn-primary !py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50">Tandai sudah ditransfer</button>
+                                </div>
                             </div>
                         @endif
                     </div>

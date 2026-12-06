@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Services\RefundService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -59,8 +60,21 @@ class Transactions extends Component
         abort_unless(Auth::user()?->isAdmin(), 403);
         $this->validate(["proof.$id" => 'required|image|max:4096'], [], ["proof.$id" => 'bukti transfer']);
         $refund = Payment::where('payment_type', 'refund')->where('payment_status', 'pending')->findOrFail($id);
-        $url = '/uploads/' . $this->proof[$id]->store('refunds', 'uploads');
-        $this->attempt(fn () => app(RefundService::class)->completeManual($refund, $url), 'Refund manual ditandai selesai.');
+        $path = $this->proof[$id]->store('refunds', 'uploads');
+        if (! $path) {
+            $this->addError("proof.$id", 'Bukti transfer tidak berhasil disimpan. Coba lagi.');
+            return;
+        }
+        try {
+            $completed = $this->attempt(fn () => app(RefundService::class)->completeManual($refund, '/uploads/' . $path), 'Refund manual ditandai selesai.');
+        } catch (\Throwable $e) {
+            Storage::disk('uploads')->delete($path);
+            throw $e;
+        }
+        if (! $completed) {
+            Storage::disk('uploads')->delete($path);
+            return;
+        }
         unset($this->proof[$id]);
     }
 
