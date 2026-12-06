@@ -10,8 +10,8 @@
                 <label class="block md:col-span-2"><span class="ms-label">Judul voting</span><input type="text" wire:model="poll_title" class="ms-input">@error('poll_title')<p class="ms-error">{{ $message }}</p>@enderror</label>
                 <label class="block md:col-span-2"><span class="ms-label">Fandom</span><select wire:model="fandom_id" class="ms-select"><option value="">Pilih fandom</option>@foreach ($fandoms as $fandom)<option value="{{ $fandom->id }}">{{ $fandom->fandom_name }}</option>@endforeach</select>@error('fandom_id')<p class="ms-error">{{ $message }}</p>@enderror<p class="ms-hint">Fans fandom ini dan pemilih sebelumnya akan diberi notifikasi saat voting dibuka.</p></label>
                 <label class="block md:col-span-2"><span class="ms-label">Deskripsi</span><textarea wire:model="description" rows="2" class="ms-input"></textarea></label>
-                <label class="block"><span class="ms-label">Mulai</span><input type="datetime-local" wire:model="start_date" class="ms-input"></label>
-                <label class="block"><span class="ms-label">Berakhir</span><input type="datetime-local" wire:model="end_date" class="ms-input">@error('end_date')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                <label class="block"><span class="ms-label">Mulai (WIB)</span><input type="datetime-local" wire:model="start_date" class="ms-input"></label>
+                <label class="block"><span class="ms-label">Berakhir (WIB)</span><input type="datetime-local" wire:model="end_date" class="ms-input">@error('end_date')<p class="ms-error">{{ $message }}</p>@enderror</label>
             </div>
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($options as $i => $op)
@@ -42,14 +42,27 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('polls.show', $poll) }}" wire:navigate class="font-extrabold text-ink-900 hover:text-brand-700">{{ $poll->poll_title }}</a>
                     <span class="ms-chip ms-chip-po">{{ $poll->status_label }}</span>
-                    <span class="text-sm text-ink-500">{{ $poll->votes_count }} suara · s.d. {{ $poll->end_date->translatedFormat('d M Y H:i') }}</span>
+                    <span class="text-sm text-ink-500">{{ $poll->votes_count }} suara · s.d. {{ $poll->end_date->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</span>
                     <div class="ml-auto flex gap-2">
+                        @if ($poll->poll_status === 'running' && now()->lt($poll->end_date))
+                            <button type="button" wire:click="editDates({{ $poll->id }})" class="ms-btn-ghost">Ubah tanggal</button>
+                        @endif
                         @if ($poll->poll_status === 'running')
                             <button type="button" wire:click="finish({{ $poll->id }})" wire:confirm="Akhiri voting sekarang?" class="ms-btn-soft">Akhiri sekarang</button>
                             <button type="button" wire:click="cancel({{ $poll->id }})" wire:confirm="Batalkan voting?" class="ms-btn-ghost">Batalkan</button>
                         @endif
                     </div>
                 </div>
+                @if ($editingPollId === $poll->id)
+                    <form wire:submit="saveDates" class="mt-4 space-y-3 rounded-xl bg-ink-50 p-4">
+                        <p class="text-sm text-ink-600">Hanya tanggal dapat diubah. Opsi dan suara tetap. Setelah voting dimulai, tanggal mulai tidak dapat diubah.</p>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <label><span class="ms-label">Mulai (WIB)</span><input type="datetime-local" wire:model="editStartDate" class="ms-input" @disabled(now()->gte($poll->start_date))>@error('editStartDate')<span class="ms-error">{{ $message }}</span>@enderror</label>
+                            <label><span class="ms-label">Berakhir (WIB)</span><input type="datetime-local" wire:model="editEndDate" class="ms-input">@error('editEndDate')<span class="ms-error">{{ $message }}</span>@enderror</label>
+                        </div>
+                        <div class="flex gap-2"><button type="submit" class="ms-btn-primary">Simpan tanggal</button><button type="button" wire:click="closeEditDates" class="ms-btn-ghost">Batal</button></div>
+                    </form>
+                @endif
                 <div class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
                     @foreach ($poll->options as $op)
                         <div class="text-center {{ $winner && $winner->id === $op->id ? 'rounded-xl ring-2 ring-pop-400' : '' }}">

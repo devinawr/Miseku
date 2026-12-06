@@ -28,6 +28,9 @@ class ProductDetail extends Component
 {
     public Product $product;
 
+    public string $backUrl = '/';
+    public string $backLabel = 'Beranda';
+
     public int $quantity = 1;
     public ?int $variantId = null;
 
@@ -37,6 +40,8 @@ class ProductDetail extends Component
     public function mount(Product $product): void
     {
         abort_unless($product->isPubliclyVisible(), 404);
+
+        [$this->backUrl, $this->backLabel] = \App\Support\ProductReturnLink::resolve(request()->query('from'));
 
         $this->product = $product->load([
             'images',

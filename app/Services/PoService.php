@@ -81,7 +81,7 @@ class PoService
         Fail::unless(mb_strlen($reason) >= 10 && mb_strlen($reason) <= 1000, 'Alasan wajib diisi 10–1000 karakter.');
         try { $newDate = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month); }
         catch (\Throwable $e) { Fail::because('Bulan estimasi tidak valid.'); }
-        Fail::unless($newDate && $newDate->format('Y-m') === $month && $newDate->gte(today()->startOfMonth()), 'Estimasi tidak boleh di bulan yang sudah lewat.');
+        Fail::unless($newDate && $newDate->format('Y-m') === $month && $newDate->format('Y-m') >= now('Asia/Jakarta')->format('Y-m'), 'Estimasi tidak boleh di bulan yang sudah lewat.');
         DB::transaction(function () use ($batch, $newDate, $reason) {
             $batch = PoBatch::whereKey($batch->id)->lockForUpdate()->with('product')->firstOrFail();
             Fail::unless(in_array($batch->batch_status, ['open', 'closed', 'in_production'], true), 'Estimasi batch ini tidak dapat diubah.');

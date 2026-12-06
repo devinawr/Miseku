@@ -16,7 +16,7 @@
                             <p class="text-xs font-bold text-accent-600 uppercase">{{ $poll->artistProfile->shop_name }}</p>
                             <p class="mt-0.5 font-extrabold text-ink-900">{{ $poll->poll_title }}</p>
                             <p class="mt-1 text-sm text-ink-500">{{ $poll->options->count() }} opsi · {{ $poll->votes_count }} suara · {{ $poll->status_label }}</p>
-                            <p class="text-xs text-ink-400">Berakhir {{ $poll->end_date->translatedFormat('d M Y H:i') }}</p>
+                            <p class="text-xs text-ink-400">Berakhir {{ $poll->end_date->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }}</p>
                         </div>
                     </a>
                 @endforeach

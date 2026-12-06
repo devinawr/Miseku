@@ -43,8 +43,8 @@ class Events extends Component
         $this->editingId = $id ?? 0;
         $this->event_name = (string) $e?->event_name;
         $this->location = (string) $e?->location;
-        $this->start_date = $e?->start_date?->format('Y-m-d') ?? today()->addWeek()->format('Y-m-d');
-        $this->end_date = $e?->end_date?->format('Y-m-d') ?? today()->addWeek()->addDay()->format('Y-m-d');
+        $this->start_date = $e?->start_date?->format('Y-m-d') ?? today('Asia/Jakarta')->addWeek()->format('Y-m-d');
+        $this->end_date = $e?->end_date?->format('Y-m-d') ?? today('Asia/Jakarta')->addWeek()->addDay()->format('Y-m-d');
         $this->resetErrorBag();
     }
 

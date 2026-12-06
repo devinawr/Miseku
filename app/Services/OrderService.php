@@ -199,7 +199,7 @@ class OrderService
     public function pickupBooths(int $artistProfileId): Collection
     {
         return EventBooth::with('event')->where('artist_profile_id', $artistProfileId)
-            ->whereHas('event', fn ($q) => $q->whereDate('end_date', '>=', today()))
+            ->whereHas('event', fn ($q) => $q->whereDate('end_date', '>=', today('Asia/Jakarta')->toDateString()))
             ->get();
     }
 
@@ -478,7 +478,7 @@ class OrderService
             Fail::unless($pickup->order->order_status === 'ready_for_pickup', 'Pesanan belum berstatus siap diambil.');
 
             $event = $pickup->booth->event;
-            Fail::unless(today()->between($event->start_date, $event->end_date), 'Scan hanya bisa dilakukan selama event berlangsung (' . $event->period_label . ').');
+            Fail::unless($event->is_ongoing, 'Scan hanya bisa dilakukan selama event berlangsung (' . $event->period_label . ').');
 
             $pickup->update(['pickup_status' => 'picked_up', 'picked_up_at' => now()]);
             $this->complete($pickup->order, 'Pesanan diambil di booth');

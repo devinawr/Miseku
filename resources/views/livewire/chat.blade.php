@@ -83,7 +83,7 @@
                                 @endif
                                 <x-message-photos :images="$m->images" />
                                 @if ($m->message_body !== '')<p class="whitespace-pre-line {{ $m->images->isNotEmpty() ? 'mt-1.5' : '' }}">{{ $m->message_body }}</p>@endif
-                                <p class="mt-0.5 text-right text-[10px] {{ $own ? 'text-white/70' : 'text-ink-400' }}">{{ $m->sent_at?->translatedFormat('d M H:i') }}</p>
+                                <p class="mt-0.5 text-right text-[10px] {{ $own ? 'text-white/70' : 'text-ink-400' }}">{{ $m->sent_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M H:i') }}</p>
                             </div>
                         </div>
                     @empty

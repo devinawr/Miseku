@@ -35,7 +35,7 @@ class DesignPoll extends Model
 
     public function getIsOpenAttribute(): bool
     {
-        return $this->poll_status === 'running' && now()->between($this->start_date, $this->end_date);
+        return $this->poll_status === 'running' && now()->gte($this->start_date) && now()->lt($this->end_date);
     }
 
     /** Opsi pemenang = suara terbanyak; seri → opsi yang lebih dulu dibuat. */
@@ -51,7 +51,7 @@ class DesignPoll extends Model
             $this->poll_status === 'cancelled' => 'Dibatalkan',
             $this->poll_status === 'completed' => 'Selesai',
             now()->lt($this->start_date)       => 'Belum mulai',
-            now()->gt($this->end_date)         => 'Menunggu rekap',
+            now()->gte($this->end_date)         => 'Menunggu rekap',
             default                            => 'Berlangsung',
         };
     }

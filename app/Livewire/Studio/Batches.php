@@ -28,7 +28,7 @@ class Batches extends Component
     {
         $batch = $this->batch($id);
         $this->editingEstimateId = $batch->id;
-        $this->estimateMonth = $batch->estimated_month?->format('Y-m') ?? today()->format('Y-m');
+        $this->estimateMonth = $batch->estimated_month?->format('Y-m') ?? today('Asia/Jakarta')->format('Y-m');
         $this->estimateReason = '';
         $this->resetErrorBag();
     }

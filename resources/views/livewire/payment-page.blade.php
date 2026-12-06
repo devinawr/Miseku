@@ -15,7 +15,7 @@
                 <div class="flex justify-between"><dt class="text-ink-500">Kode tagihan</dt><dd class="font-mono text-xs">{{ $payment->midtrans_order_id }}</dd></div>
                 <div class="flex justify-between"><dt class="text-ink-500">Status</dt><dd class="font-bold">{{ $payment->status_label }}</dd></div>
                 @if ($payment->payment_status === 'pending')
-                    <div class="flex justify-between"><dt class="text-ink-500">Bayar sebelum</dt><dd class="font-bold text-amber-700">{{ $expires->translatedFormat('d M Y H:i') }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-ink-500">Bayar sebelum</dt><dd class="font-bold text-amber-700">{{ $expires->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</dd></div>
                 @endif
                 <div class="flex justify-between"><dt class="text-ink-500">Total pesanan</dt><dd><x-rupiah :value="$order->total_amount" /></dd></div>
             </dl>

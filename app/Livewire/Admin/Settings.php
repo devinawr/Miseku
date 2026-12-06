@@ -42,7 +42,7 @@ class Settings extends Component
         $this->penalty_voluntary = $c->penalty_voluntary;
         $this->penalty_settlement_timeout = $c->penalty_settlement_timeout;
         $this->penalty_shipping_timeout = $c->penalty_shipping_timeout;
-        $this->effective_from = now()->format('Y-m-d\TH:i');
+        $this->effective_from = now()->timezone('Asia/Jakarta')->format('Y-m-d\TH:i');
     }
 
     public function save(): void
@@ -56,6 +56,7 @@ class Settings extends Component
             'effective_from'             => 'required|date',
         ]);
 
+        $data['effective_from'] = \Carbon\Carbon::parse($data['effective_from'], 'Asia/Jakarta')->utc();
         PlatformSetting::create($data + ['changed_by_id' => Auth::id()]);
         $this->recalc();
         $this->dispatch('toast', message: 'Pengaturan baru disimpan (riwayat lama tetap tercatat). Rating dihitung ulang.');

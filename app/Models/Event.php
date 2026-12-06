@@ -32,7 +32,7 @@ class Event extends Model
     /** Event yang belum berakhir. */
     public function scopeUpcoming(Builder $q): Builder
     {
-        return $q->whereDate('end_date', '>=', today());
+        return $q->whereDate('end_date', '>=', today('Asia/Jakarta')->toDateString());
     }
 
     public function getDurationDaysAttribute(): int
@@ -42,7 +42,8 @@ class Event extends Model
 
     public function getIsOngoingAttribute(): bool
     {
-        return today()->between($this->start_date, $this->end_date);
+        return today('Asia/Jakarta')->toDateString() >= $this->start_date->toDateString()
+            && today('Asia/Jakarta')->toDateString() <= $this->end_date->toDateString();
     }
 
     public function getPeriodLabelAttribute(): string

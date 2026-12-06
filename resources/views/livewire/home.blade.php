@@ -93,27 +93,27 @@
 
     {{-- ======================= REKOMENDASI ======================= --}}
     @php $rek = $this->rekomendasi; @endphp
-    <section class="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="rekomendasi" class="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
         <x-section-heading
             :title="$rek['personal'] ? 'Rekomendasi untukmu' : 'Paling disukai kolektor'"
             :subtitle="$rek['personal']
-                ? 'Dihitung dari fandom favorit, pencarian, produk yang kamu lihat, keranjang, dan pembelianmu.'
+                ? ''
                 : (auth()->check() ? 'Mulai lihat-lihat produk — rekomendasimu akan terbentuk otomatis.' : 'Masuk untuk mendapat rekomendasi sesuai fandom favoritmu.')"
             icon="sparkles" :href="$rek['personal'] ? route('recommendations') : route('catalog', ['urut' => 'rating'])" />
 
         <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             @foreach ($rek['items'] as $p)
-                <x-product-card :product="$p" wire:key="rek-{{ $p->id }}" :class="$loop->index >= 6 ? 'max-md:hidden' : ''" />
+                <x-product-card :product="$p" :back-url="route('home', [], false) . '#rekomendasi'" wire:key="rek-{{ $p->id }}" :class="$loop->index >= 6 ? 'max-md:hidden' : ''" />
             @endforeach
         </div>
     </section>
 
     {{-- ======================= TERBARU ======================= --}}
-    <section class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="baru-rilis" class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
         <x-section-heading title="Baru rilis" subtitle="Produk terbaru dari artis independen." icon="clock" :href="route('catalog')" />
         <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             @foreach ($this->terbaru as $p)
-                <x-product-card :product="$p" wire:key="new-{{ $p->id }}" :class="$loop->index >= 6 ? 'max-md:hidden' : ''" />
+                <x-product-card :product="$p" :back-url="route('home', [], false) . '#baru-rilis'" wire:key="new-{{ $p->id }}" :class="$loop->index >= 6 ? 'max-md:hidden' : ''" />
             @endforeach
         </div>
     </section>
@@ -121,7 +121,7 @@
     {{-- ======================= PRE-ORDER ======================= --}}
     @if ($this->preOrderBuka->isNotEmpty())
         {{-- Latar putih, sama seperti section lain (hasil konsul UI) --}}
-        <section class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section id="pre-order" class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
             <div>
                 <x-section-heading title="Pre-order segera ditutup"
                     subtitle="Amankan slot sebelum batch ditutup. Bisa DP dulu untuk produk tertentu."
@@ -130,7 +130,7 @@
                     @foreach ($this->preOrderBuka as $p)
                         @php $days = (int) ceil(now()->diffInHours($p->openBatch->closes_at) / 24); @endphp
                         <div class="relative" wire:key="po-{{ $p->id }}">
-                            <x-product-card :product="$p" />
+                            <x-product-card :product="$p" :back-url="route('home', [], false) . '#pre-order'" />
                             <span class="pointer-events-none absolute -top-2 -right-2 z-10 rounded-full bg-pop-400 px-2.5 py-1 text-[11px] font-extrabold text-ink-900 shadow-lg">
                                 {{ $days <= 1 ? 'Hari terakhir!' : $days . ' hari lagi' }}
                             </span>

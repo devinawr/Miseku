@@ -11,7 +11,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-bold text-ink-900">{{ $b->product->product_name }}</p>
                         <p class="text-xs text-ink-500">Batch #{{ $b->id }} · <x-rupiah :value="$b->price_po" /> {{ $b->is_dp ? '· DP ' . \App\Support\Money::rp($b->dp_amount) : '· bayar penuh' }}</p>
-                        <p class="text-xs text-ink-500">{{ $b->opens_at->translatedFormat('d M') }} – {{ $b->closes_at->translatedFormat('d M Y H:i') }} · estimasi {{ $b->estimated_month?->translatedFormat('F Y') }}</p>
+                        <p class="text-xs text-ink-500">{{ $b->opens_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') }} – {{ $b->closes_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} · estimasi {{ $b->estimated_month?->translatedFormat('F Y') }}</p>
                     </div>
                     <span class="ms-chip ms-chip-po h-fit">{{ $b->status_label }}</span>
                 </div>
@@ -40,7 +40,7 @@
                 @endif
                 @if ($editingEstimateId === $b->id)
                     <div class="mt-4 space-y-3 border-t pt-4">
-                        <label class="block"><span class="ms-label">Bulan dan tahun estimasi baru <span class="text-red-600" aria-label="wajib">*</span></span><input type="month" min="{{ now()->format('Y-m') }}" wire:model="estimateMonth" class="ms-input" required></label>
+                        <label class="block"><span class="ms-label">Bulan dan tahun estimasi baru <span class="text-red-600" aria-label="wajib">*</span></span><input type="month" min="{{ now('Asia/Jakarta')->format('Y-m') }}" wire:model="estimateMonth" class="ms-input" required></label>
                         <p class="ms-hint">Pilih bulan dan tahun, contohnya Februari 2027.</p>
                         @error('estimateMonth') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                         <label class="block"><span class="ms-label">Alasan perubahan <span class="text-red-600" aria-label="wajib">*</span></span><textarea wire:model="estimateReason" class="ms-input" maxlength="1000"></textarea></label>

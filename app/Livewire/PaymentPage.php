@@ -35,6 +35,8 @@ class PaymentPage extends Component
     {
         $payment->load('order.artistProfile', 'order.items.product');
         abort_unless($payment->order->buyer_id === Auth::id() && $payment->payment_type !== 'refund', 404);
+        app(PaymentService::class)->expireIfDue($payment);
+        $payment->refresh();
         $this->payment = $payment;
 
         $gateway = app(MidtransGateway::class);
@@ -72,6 +74,9 @@ class PaymentPage extends Component
     public function simulatePay(): void
     {
         abort_if(app(MidtransGateway::class)->isLive(), 403);
+
+        app(PaymentService::class)->expireIfDue($this->payment);
+        if ($this->payment->fresh()->payment_status !== 'pending') { $this->afterChange(); return; }
 
         $ok = $this->attempt(fn () => app(PaymentService::class)->markSuccess($this->payment, $this->simMethod . ' (simulasi)', 'SIM-' . strtoupper(Str::random(10))));
         if ($ok) {

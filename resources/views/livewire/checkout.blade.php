@@ -66,7 +66,7 @@
                                         @if ($row['variant']) <p class="text-xs font-bold text-brand-700">Varian: {{ $row['variant']->name }}</p> @endif
                                         <p class="text-sm text-ink-500">{{ $row['qty'] }} × <x-rupiah :value="$row['price']" /></p>
                                         @if ($batch)
-                                            <p class="text-xs text-ink-500">PO tutup {{ $batch->closes_at?->translatedFormat('d M Y') }} · estimasi {{ $batch->estimated_month?->translatedFormat('F Y') }}</p>
+                                            <p class="text-xs text-ink-500">PO tutup {{ $batch->closes_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y') }} · estimasi {{ $batch->estimated_month?->translatedFormat('F Y') }}</p>
                                             @if ($batch->is_dp)
                                                 <div class="mt-2 flex flex-wrap gap-2">
                                                     <button type="button" wire:click="setScheme({{ $row['index'] }}, 'dp')" @class(['ms-pill', 'ms-pill-active' => $row['scheme'] === 'dp'])>DP <x-rupiah :value="$batch->dp_amount" />/pcs</button>

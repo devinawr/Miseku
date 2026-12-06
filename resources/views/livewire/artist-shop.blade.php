@@ -23,7 +23,7 @@
                                 <span class="ms-chip-ready"><x-icon name="shield" class="h-3.5 w-3.5" /> Toko terpercaya</span>
                             @endif
                         </div>
-                        <p class="mt-0.5 text-sm text-ink-500">oleh {{ $artist->user->name }} · bergabung {{ $artist->created_at->translatedFormat('M Y') }}</p>
+                        <p class="mt-0.5 text-sm text-ink-500">oleh {{ $artist->user->name }} · bergabung {{ $artist->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('M Y') }}</p>
 
                         <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-500">
                             <span><b class="text-ink-900">{{ $this->stats['produk'] }}</b> produk</span>
@@ -107,7 +107,7 @@
                             <x-avatar :user="$review->reviewer" class="h-11 w-11 text-base" />
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-bold text-ink-900">{{ $review->reviewer->name }}
-                                    <span class="ml-1 text-xs font-normal text-ink-400">{{ $review->created_at->translatedFormat('d M Y') }}</span></p>
+                                    <span class="ml-1 text-xs font-normal text-ink-400">{{ $review->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span></p>
                                 <x-star-rating :rating="$review->rating" size="sm" class="mt-1" :show-value="false" />
                                 @if ($review->comment)
                                     <p class="mt-2 text-sm leading-relaxed text-ink-600">{{ $review->comment }}</p>
@@ -150,7 +150,7 @@
                 <p class="mt-3 text-sm leading-relaxed whitespace-pre-line text-ink-600">{{ $artist->shop_description ?: 'Artis belum menulis deskripsi toko.' }}</p>
                 <dl class="mt-6 grid gap-4 border-t border-ink-100 pt-5 text-sm sm:grid-cols-2">
                     <div><dt class="text-xs text-ink-500">Nama artis</dt><dd class="font-semibold text-ink-900">{{ $artist->user->name }}</dd></div>
-                    <div><dt class="text-xs text-ink-500">Bergabung sejak</dt><dd class="font-semibold text-ink-900">{{ $artist->created_at->translatedFormat('d F Y') }}</dd></div>
+                    <div><dt class="text-xs text-ink-500">Bergabung sejak</dt><dd class="font-semibold text-ink-900">{{ $artist->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}</dd></div>
                     <div><dt class="text-xs text-ink-500">Total produk</dt><dd class="font-semibold text-ink-900">{{ $this->stats['produk'] }} produk</dd></div>
                     <div><dt class="text-xs text-ink-500">Pre-order aktif</dt><dd class="font-semibold text-ink-900">{{ $this->stats['po'] }} produk</dd></div>
                 </dl>

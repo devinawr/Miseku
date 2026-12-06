@@ -61,9 +61,9 @@
                         <td class="px-4 py-3"><x-order-status :order="$o" /></td>
                         <td class="px-4 py-3 text-xs">
                             @if ($o->shipping_deadline && in_array($o->order_status, ['paid', 'production_completed'], true))
-                                <span class="{{ $o->shipping_deadline->lt(now()->addDays(3)) ? 'font-bold text-red-600' : 'text-ink-600' }}">Kirim ≤ {{ $o->shipping_deadline->translatedFormat('d M') }}</span>
+                                <span class="{{ $o->shipping_deadline->lt(now()->addDays(3)) ? 'font-bold text-red-600' : 'text-ink-600' }}">Kirim ≤ {{ $o->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') }}</span>
                             @elseif ($o->settlement_deadline && $o->order_status === 'awaiting_settlement')
-                                Lunas ≤ {{ $o->settlement_deadline->translatedFormat('d M') }}
+                                Lunas ≤ {{ $o->settlement_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') }}
                             @else — @endif
                         </td>
                     </tr>

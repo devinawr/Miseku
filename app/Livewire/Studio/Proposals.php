@@ -110,7 +110,7 @@ class Proposals extends Component
         $this->name = preg_replace('/\s+/u', ' ', trim($this->name)); $this->location = trim($this->location);
         $rules = ['name' => 'required|string|min:2|max:' . ($this->kind === 'type' ? 80 : ($this->kind === 'event' ? 150 : 120))];
         if ($this->kind === 'character') $rules['fandomId'] = 'required|integer|min:1';
-        if ($this->kind === 'event') $rules += ['location'=>'required|string|max:255','startDate'=>'required|date_format:Y-m-d|after_or_equal:today','endDate'=>'required|date_format:Y-m-d|after_or_equal:startDate'];
+        if ($this->kind === 'event') $rules += ['location'=>'required|string|max:255','startDate'=>['required', 'date_format:Y-m-d', 'after_or_equal:'.today('Asia/Jakarta')->toDateString()],'endDate'=>'required|date_format:Y-m-d|after_or_equal:startDate'];
         $this->validate($rules, [], ['name'=>'nama', 'location'=>'lokasi', 'startDate'=>'tanggal mulai', 'endDate'=>'tanggal selesai', 'fandomId'=>'fandom']);
         $ok = $this->attempt(function () use ($model, $field) {
             try {

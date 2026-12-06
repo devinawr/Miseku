@@ -44,7 +44,7 @@ class Events extends Component
 
     public function save(): void
     {
-        $event = Event::whereDate('end_date', '>=', today())->findOrFail($this->editingEvent);
+        $event = Event::whereDate('end_date', '>=', today('Asia/Jakarta')->toDateString())->findOrFail($this->editingEvent);
         $this->validate([
             'booth_number'    => 'nullable|string|max:20',
             'operating_hours' => 'nullable|string|max:50',
@@ -93,7 +93,7 @@ class Events extends Component
     public function render()
     {
         $profileId = Auth::user()->artistProfile->id;
-        $events = Event::whereDate('end_date', '>=', today()->subDays(30))->orderBy('start_date')->get();
+        $events = Event::whereDate('end_date', '>=', today('Asia/Jakarta')->subDays(30)->toDateString())->orderBy('start_date')->get();
         $booths = EventBooth::where('artist_profile_id', $profileId)->whereIn('event_id', $events->pluck('id'))->get()->keyBy('event_id');
         $pickups = CustomerOrder::where('artist_profile_id', $profileId)->where('shipping_method', 'event_pickup')
             ->whereIn('event_booth_id', $booths->pluck('id'))->selectRaw('event_booth_id, order_status, COUNT(*) AS n')

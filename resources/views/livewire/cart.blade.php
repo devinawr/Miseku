@@ -71,7 +71,7 @@
                                             @if ($p->is_pre_order)
                                                 <span class="ms-chip-po">Pre-order</span>
                                                 @if ($p->openBatch)
-                                                    <span class="text-[11px] font-semibold text-ink-500">tutup {{ $p->openBatch->closes_at->translatedFormat('d M') }}</span>
+                                                    <span class="text-[11px] font-semibold text-ink-500">tutup {{ $p->openBatch->closes_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') }}</span>
                                                 @endif
                                             @else
                                                 <span class="ms-chip-ready">Ready</span>

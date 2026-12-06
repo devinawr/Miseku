@@ -95,7 +95,7 @@
                     <div><p class="font-extrabold text-ink-900"><x-rupiah :value="$p->display_price" /></p>Harga</div>
                     <div>
                         @if ($p->is_pre_order)
-                            <p class="font-extrabold text-ink-900">{{ $p->openBatch ? $p->openBatch->closes_at->translatedFormat('d M') : 'Tutup' }}</p>PO s.d.
+                            <p class="font-extrabold text-ink-900">{{ $p->openBatch ? $p->openBatch->closes_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') : 'Tutup' }}</p>PO s.d.
                         @else
                             <p @class(['font-extrabold', 'text-red-600' => $p->stock < 1, 'text-ink-900' => $p->stock >= 1])>{{ $p->stock }}</p>Stok
                         @endif

@@ -38,7 +38,7 @@
                         <span class="text-ink-700">· {{ $w->artistProfile->shop_name }}</span>
                         <span class="ms-chip {{ $w->status_tone }}">{{ $w->status_label }}</span>
                     </div>
-                    <p class="mt-1 text-xs text-ink-500">#{{ $w->id }} · {{ $w->bank_name }} {{ $w->bank_account_number }} · diajukan {{ $w->requested_at?->translatedFormat('d M Y H:i') }} @if ($w->processor)· oleh {{ $w->processor->name }}@endif</p>
+                    <p class="mt-1 text-xs text-ink-500">#{{ $w->id }} · {{ $w->bank_name }} {{ $w->bank_account_number }} · diajukan {{ $w->requested_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }} @if ($w->processor)· oleh {{ $w->processor->name }}@endif</p>
                     @if ($w->transfer_proof)
                         <a href="{{ $w->transfer_proof }}" target="_blank" class="ms-link mt-1 text-xs"><x-icon name="photo" class="h-3.5 w-3.5" /> Lihat bukti transfer</a>
                     @endif

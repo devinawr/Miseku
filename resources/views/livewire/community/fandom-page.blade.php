@@ -36,7 +36,7 @@
                 <x-avatar :user="$t->creator" class="h-10 w-10 shrink-0 text-sm" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate font-bold text-ink-900">{{ $t->title }}</p>
-                    <p class="text-xs text-ink-500">oleh {{ $t->creator?->name }} · {{ $t->created_at->translatedFormat('d M Y') }}</p>
+                    <p class="text-xs text-ink-500">oleh {{ $t->creator?->name }} · {{ $t->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</p>
                 </div>
                 <span class="ms-chip ms-chip-muted"><x-icon name="chat" class="h-3.5 w-3.5" /> {{ $t->messages_count }}</span>
             </a>

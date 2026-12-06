@@ -43,15 +43,15 @@ class CustomDelayService
     {
         $reason = trim($reason);
         Fail::unless(mb_strlen($reason) >= 10 && mb_strlen($reason) <= 1000, 'Alasan wajib diisi 10–1000 karakter.');
-        try { $newDate = Carbon::createFromFormat('!Y-m-d', $date); }
+        try { $newDate = Carbon::createFromFormat('!Y-m-d', $date, 'Asia/Jakarta'); }
         catch (\Throwable $e) { Fail::because('Tanggal estimasi tidak valid.'); }
-        Fail::unless($newDate && $newDate->format('Y-m-d') === $date && $newDate->isAfter(today()), 'Pilih tanggal estimasi setelah hari ini.');
+        Fail::unless($newDate && $newDate->format('Y-m-d') === $date && $newDate->toDateString() > today('Asia/Jakarta')->toDateString(), 'Pilih tanggal estimasi setelah hari ini.');
         DB::transaction(function () use ($order, $artist, $newDate, $reason) {
             $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             Fail::unless($order->artistProfile->user_id === $artist->id, 'Bukan pesanan tokomu.');
             Fail::unless($order->order_type === 'custom' && in_array($order->order_status, ['paid', 'awaiting_production', 'in_production'], true), 'Estimasi tidak bisa diubah pada tahap ini.');
             $this->markLocked($order);
-            $order->update(['custom_estimate_at' => $newDate->endOfDay(), 'custom_estimate_reason' => $reason]);
+            $order->update(['custom_estimate_at' => $newDate->copy()->endOfDay()->utc(), 'custom_estimate_reason' => $reason]);
             $choice = $order->custom_late_at ? ' Pilih lanjut atau batal tanpa penalti di detail pesanan.' : '';
             $this->notify->send($order->buyer_id, 'custom', 'Estimasi custom diubah', "{$order->order_code}: estimasi baru {$newDate->translatedFormat('d M Y')}. Alasan: {$reason}.{$choice}", $order);
         });

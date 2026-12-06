@@ -62,7 +62,7 @@
                     @if ($item->variant_name) <p class="text-xs font-bold text-brand-700">Varian: {{ $item->variant_name }}</p> @endif
                     <p class="text-sm text-ink-500">{{ $item->quantity }} × <x-rupiah :value="$item->unit_price" /></p>
                     @if ($item->batch)
-                        <p class="text-xs text-ink-500">Batch PO #{{ $item->batch->id }} · {{ $item->batch->status_label }} · tutup {{ $item->batch->closes_at?->translatedFormat('d M Y') }} · min {{ $item->batch->min_order }} pcs · estimasi {{ $item->batch->estimated_month?->translatedFormat('F Y') }}</p>
+                        <p class="text-xs text-ink-500">Batch PO #{{ $item->batch->id }} · {{ $item->batch->status_label }} · tutup {{ $item->batch->closes_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y') }} · min {{ $item->batch->min_order }} pcs · estimasi {{ $item->batch->estimated_month?->translatedFormat('F Y') }}</p>
                     @endif
                 </div>
                 <p class="text-sm font-bold"><x-rupiah :value="$item->subtotal" /></p>
@@ -97,7 +97,7 @@
             </p>
         @endif
         @if ($o->shipping_deadline && in_array($o->order_status, ['paid', 'production_completed'], true))
-            <p class="mt-1 text-amber-700">Batas artis mengirim: {{ $o->shipping_deadline->translatedFormat('d M Y H:i') }}</p>
+            <p class="mt-1 text-amber-700">Batas artis mengirim: {{ $o->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</p>
         @endif
     @elseif ($o->isPickup() && $o->booth)
         <h3 class="flex items-center gap-2 font-extrabold text-ink-900"><x-icon name="calendar" class="h-5 w-5 text-brand-600" /> Ambil di booth event</h3>
@@ -106,14 +106,14 @@
         <p class="text-ink-600">Booth {{ $o->booth->booth_number ?: '(belum ada nomor)' }} @if ($o->booth->days)· hadir hari ke-{{ implode(', ', $o->booth->days) }}@endif @if ($o->booth->operating_hours)· jam {{ $o->booth->operating_hours }}@endif</p>
         @if ($o->pickup)
             <p class="mt-1">Status pengambilan: <b>{{ ['not_picked_up' => 'Belum diambil', 'picked_up' => 'Sudah diambil', 'forfeited' => 'Hangus (tidak diambil)'][$o->pickup->pickup_status] }}</b>
-                @if ($o->pickup->picked_up_at) · {{ $o->pickup->picked_up_at->translatedFormat('d M Y H:i') }}@endif</p>
+                @if ($o->pickup->picked_up_at) · {{ $o->pickup->picked_up_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}@endif</p>
         @endif
     @elseif ($o->order_type === 'ots_event')
         <h3 class="font-extrabold text-ink-900">Penjualan langsung di booth</h3>
         <p class="mt-1 text-ink-600">{{ $o->booth?->label }}</p>
     @endif
     @if ($o->settlement_deadline && $o->order_status === 'awaiting_settlement')
-        <p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 font-bold text-amber-800">Tenggat pelunasan: {{ $o->settlement_deadline->translatedFormat('d M Y H:i') }}</p>
+        <p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 font-bold text-amber-800">Tenggat pelunasan: {{ $o->settlement_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</p>
     @endif
 </section>
 
@@ -126,7 +126,7 @@
                 <span>
                     <b>{{ $p->type_label }}</b>
                     <span class="font-mono text-xs text-ink-400">{{ $p->midtrans_order_id }}</span>
-                    <span class="block text-xs text-ink-500">{{ $p->payment_method ?: ($p->refund_method === 'manual_transfer' ? 'Transfer manual oleh admin' : ($p->refund_method === 'midtrans_api' ? 'Refund via Midtrans' : '-')) }} · {{ ($p->paid_at ?? $p->created_at)->translatedFormat('d M Y H:i') }}</span>
+                    <span class="block text-xs text-ink-500">{{ $p->payment_method ?: ($p->refund_method === 'manual_transfer' ? 'Transfer manual oleh admin' : ($p->refund_method === 'midtrans_api' ? 'Refund via Midtrans' : '-')) }} · {{ ($p->paid_at ?? $p->created_at)->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</span>
                     @if ($p->refund_proof)<a href="{{ $p->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer refund</a>@endif
                 </span>
                 <span class="text-right">
@@ -153,7 +153,7 @@
         @endforeach
         @foreach ($o->returns as $r)
             <div class="rounded-xl bg-ink-50 px-4 py-3" wire:key="r-{{ $r->id }}">
-                <p><b>Retur</b> — <b>{{ $r->status_label }}</b> · {{ $r->created_at->translatedFormat('d M Y') }}</p>
+                <p><b>Retur</b> — <b>{{ $r->status_label }}</b> · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</p>
                 <p class="text-ink-600">Alasan: {{ $r->reason }}</p>
                 @if ($r->artist_response)<p>Tanggapan artis: {{ $r->artist_response }}</p>@endif
                 @foreach ($r->privatePhotos as $ph)<x-image-preview :src="route('orders.proof', $ph)">Lihat foto bukti</x-image-preview>@endforeach

@@ -44,7 +44,7 @@
                 <h3 class="font-extrabold text-ink-900">Baru diambil</h3>
                 <ul class="mt-2 divide-y divide-ink-100 text-sm">
                     @forelse ($recent as $p)
-                        <li class="flex justify-between gap-2 py-2"><span><b>{{ $p->order->order_code }}</b> · {{ $p->order->buyer->name }}</span><span class="text-xs text-ink-500">{{ $p->picked_up_at?->translatedFormat('d M H:i') }}</span></li>
+                        <li class="flex justify-between gap-2 py-2"><span><b>{{ $p->order->order_code }}</b> · {{ $p->order->buyer->name }}</span><span class="text-xs text-ink-500">{{ $p->picked_up_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M H:i') }}</span></li>
                     @empty
                         <li class="py-2 text-ink-500">Belum ada.</li>
                     @endforelse

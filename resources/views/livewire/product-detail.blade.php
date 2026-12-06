@@ -12,7 +12,7 @@
 
     {{-- Breadcrumb --}}
     <nav class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-500" aria-label="Breadcrumb">
-        <a href="{{ route('home') }}" wire:navigate class="hover:text-brand-700">Beranda</a>
+        <a href="{{ $backUrl }}" wire:navigate class="hover:text-brand-700">{{ $backLabel }}</a>
         <x-icon name="chevron-right" class="h-3 w-3" />
         <a href="{{ route('catalog', ['fandom' => $product->character->fandom_id]) }}" wire:navigate class="hover:text-brand-700">
             {{ $product->character->fandom->fandom_name }}
@@ -104,7 +104,7 @@
                             <x-icon name="clock" class="mt-0.5 h-4 w-4 shrink-0 text-accent-600" />
                             <div>
                                 <dt class="text-xs text-ink-500">PO ditutup</dt>
-                                <dd class="font-bold text-ink-900">{{ $batch->closes_at->translatedFormat('d M Y') }}
+                                <dd class="font-bold text-ink-900">{{ $batch->closes_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}
                                     <span class="text-xs font-semibold text-accent-600">· {{ $daysLeft <= 0 ? 'hari ini' : $daysLeft.' hari lagi' }}</span></dd>
                             </div>
                         </div>
@@ -267,7 +267,7 @@
                     'Karakter'          => $product->character->character_name,
                     'Ukuran'            => $product->size ?: '—',
                     'Ketersediaan'      => $product->is_pre_order ? 'Pre-order' : 'Ready stock',
-                    'Dirilis'           => $product->created_at?->translatedFormat('d F Y'),
+                    'Dirilis'           => $product->created_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d F Y'),
                 ] as $label => $value)
                     <div>
                         <dt class="text-xs text-ink-500">{{ $label }}</dt>

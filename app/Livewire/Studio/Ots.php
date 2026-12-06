@@ -38,7 +38,7 @@ class Ots extends Component
     private function booths()
     {
         return EventBooth::with('event')->where('artist_profile_id', Auth::user()->artistProfile->id)
-            ->whereHas('event', fn ($q) => $q->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today()))->get();
+            ->whereHas('event', fn ($q) => $q->whereDate('start_date', '<=', today('Asia/Jakarta')->toDateString())->whereDate('end_date', '>=', today('Asia/Jakarta')->toDateString()))->get();
     }
 
     public function sell(): void

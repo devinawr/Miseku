@@ -71,7 +71,7 @@ class ProductCatalog extends Component
             'min' => $this->minPrice, 'max' => $this->maxPrice,
             'page' => $this->getPage() > 1 ? $this->getPage() : '',
         ], fn ($value) => $value !== '');
-        return route('catalog') . ($query ? '?' . http_build_query($query) : '');
+        return route('catalog', [], false) . ($query ? '?' . http_build_query($query) : '');
     }
 
     public function mount(): void

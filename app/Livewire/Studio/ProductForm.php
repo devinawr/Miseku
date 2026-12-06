@@ -165,7 +165,7 @@ class ProductForm extends Component
                 $this->fill([
                     'payment_scheme'  => $batch->payment_scheme,
                     'dp_amount'       => $batch->dp_amount ? (string) (int) $batch->dp_amount : '',
-                    'closes_at'       => $batch->closes_at->format('Y-m-d'),
+                    'closes_at'       => $batch->closes_at->copy()->timezone('Asia/Jakarta')->format('Y-m-d'),
                     'estimated_month' => $batch->estimated_month?->format('Y-m') ?? '',
                     'min_order'       => (string) ($batch->min_order ?? ''),
                     'max_slot'        => (string) ($batch->max_slot ?? ''),
@@ -173,8 +173,8 @@ class ProductForm extends Component
             }
         } else {
             $this->product = null;
-            $this->closes_at = now()->addDays(14)->format('Y-m-d');
-            $this->estimated_month = now()->addMonths(2)->format('Y-m');
+            $this->closes_at = now('Asia/Jakarta')->addDays(14)->format('Y-m-d');
+            $this->estimated_month = now('Asia/Jakarta')->addMonths(2)->format('Y-m');
 
             if ($option = $this->designOption) {
                 $this->availability_type = 'pre_order';
@@ -387,7 +387,7 @@ class ProductForm extends Component
 
             'payment_scheme'  => [$isPo ? 'required' : 'nullable', Rule::in(['dp', 'full'])],
             'dp_amount'       => [$isPo && $this->payment_scheme === 'dp' ? 'required' : 'nullable', 'integer', 'min:1000', 'lt:price'],
-            'closes_at'       => [$isPo ? 'required' : 'nullable', 'date', 'after_or_equal:today', 'before:+1 year'],
+            'closes_at'       => [$isPo ? 'required' : 'nullable', 'date', 'after_or_equal:'.today('Asia/Jakarta')->toDateString(), 'before:'.today('Asia/Jakarta')->addYear()->toDateString()],
             'estimated_month' => [$isPo ? 'required' : 'nullable', 'date_format:Y-m'],
             'min_order'       => ['nullable', 'integer', 'min:1', 'max:99999'],
             'max_slot'        => ['nullable', 'integer', 'min:1', 'max:99999', ...($this->min_order !== '' ? ['gte:min_order'] : [])],
@@ -566,7 +566,7 @@ class ProductForm extends Component
             'dp_amount'       => $this->payment_scheme === 'dp' ? (int) $this->dp_amount : null,
             'min_order'       => $this->min_order !== '' ? (int) $this->min_order : null,
             'max_slot'        => $this->max_slot !== '' ? (int) $this->max_slot : null,
-            'closes_at'       => Carbon::parse($this->closes_at)->endOfDay(),
+            'closes_at'       => Carbon::parse($this->closes_at, 'Asia/Jakarta')->endOfDay()->utc(),
             'estimated_month' => $this->estimated_month.'-01',
         ];
 

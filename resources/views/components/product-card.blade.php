@@ -17,7 +17,7 @@
         @if ($product->is_pre_order && $product->openBatch)
             <span class="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-ink-900/75 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">
                 <x-icon name="clock" class="h-3 w-3" stroke="2.2" />
-                s.d. {{ $product->openBatch->closes_at->translatedFormat('d M') }}
+                s.d. {{ $product->openBatch->closes_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') }}
             </span>
         @endif
 

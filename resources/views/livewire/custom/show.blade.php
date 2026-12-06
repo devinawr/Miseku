@@ -1,6 +1,6 @@
 <div @class(['mx-auto px-4 py-8 sm:px-6 lg:px-8', 'max-w-7xl' => $studio, 'max-w-5xl' => ! $studio])>
     @if ($studio)<x-studio-nav />@endif
-    <x-page-title :title="'Custom: ' . $r->design_character" :subtitle="($r->merchandiseType?->type_name) . ' · ' . $r->quantity . ' pcs · diajukan ' . $r->created_at->translatedFormat('d M Y')">
+    <x-page-title :title="'Custom: ' . $r->design_character" :subtitle="($r->merchandiseType?->type_name) . ' · ' . $r->quantity . ' pcs · diajukan ' . $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y')">
         <span class="ms-chip ms-chip-muted !px-3 !py-1.5 text-sm">{{ $r->status_label }}</span>
         <a href="{{ $isOwner ? route('custom.index') : ($studio ? route('studio.custom', ['tab' => $myOffer ? 'penawaran' : 'terbuka']) : route('custom.index')) }}" wire:navigate class="ms-btn-ghost"><x-icon name="chevron-left" class="h-4 w-4" /> Kembali</a>
     </x-page-title>

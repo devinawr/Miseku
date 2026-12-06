@@ -79,6 +79,35 @@ class PaymentService
         });
     }
 
+    /** Kedaluwarsa tagihan; cek provider dulu bila token pernah diterbitkan. */
+    public function expireIfDue(Payment $payment): bool
+    {
+        $payment->refresh();
+        if ($payment->payment_type === 'refund' || $payment->payment_status !== 'pending' || now()->lt($payment->created_at->copy()->addHours((int) config('miseku.payment_expiry_hours', 24)))) return false;
+        if ($this->midtrans->isLive() && $payment->snap_token) {
+            try {
+                $status = $this->midtrans->statusForExpiry($payment->midtrans_order_id);
+                if (! $status) return false; // Tidak yakin uang belum masuk: coba lagi nanti.
+                $transactionStatus = $status['transaction_status'] ?? '';
+                if ($transactionStatus === 'pending') {
+                    $status = $this->midtrans->expireTransaction($payment->midtrans_order_id);
+                    if (! $status) return false;
+                    $transactionStatus = $status['transaction_status'] ?? '';
+                }
+                if (in_array($transactionStatus, ['settlement', 'capture'], true)) {
+                    $this->handleMidtrans($status);
+                    return false;
+                }
+                if (! in_array($transactionStatus, ['not_found', 'expire', 'deny', 'cancel', 'failure'], true)) return false;
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Status pembayaran kedaluwarsa belum dapat diperiksa', ['payment_id' => $payment->id]);
+                return false;
+            }
+        }
+        $this->markFailed($payment, 'expired');
+        return $payment->fresh()->payment_status === 'expired';
+    }
+
     /** Pembayaran gagal / kedaluwarsa. Tagihan pertama yang gagal → pesanan dibatalkan & stok kembali. */
     public function markFailed(Payment $payment, string $status = 'expired'): void
     {

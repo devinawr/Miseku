@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-    <x-page-title :title="$poll->poll_title" :subtitle="$poll->artistProfile->shop_name . ' · ' . $poll->start_date->translatedFormat('d M') . ' – ' . $poll->end_date->translatedFormat('d M Y H:i')">
+    <x-page-title :title="$poll->poll_title" :subtitle="$poll->artistProfile->shop_name . ' · ' . $poll->start_date->copy()->timezone('Asia/Jakarta')->translatedFormat('d M') . ' – ' . $poll->end_date->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB'">
         <span class="ms-chip ms-chip-po !px-3 !py-1.5 text-sm">{{ $poll->status_label }}</span>
         <a href="{{ route('polls.index') }}" wire:navigate class="ms-btn-ghost"><x-icon name="chevron-left" class="h-4 w-4" /> Semua voting</a>
     </x-page-title>

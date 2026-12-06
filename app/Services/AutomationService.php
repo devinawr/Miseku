@@ -40,10 +40,9 @@ class AutomationService
 
         // 1) tagihan kedaluwarsa
         Payment::where('payment_status', 'pending')->where('payment_type', '!=', 'refund')
-            ->where('created_at', '<', now()->subHours((int) config('miseku.payment_expiry_hours')))
+            ->where('created_at', '<=', now()->subHours((int) config('miseku.payment_expiry_hours')))
             ->get()->each(function (Payment $p) use (&$log) {
-                $this->payments->markFailed($p, 'expired');
-                $log['expired']++;
+                if ($this->payments->expireIfDue($p)) $log['expired']++;
             });
 
         // 2) PO lewat tanggal tutup
@@ -67,15 +66,15 @@ class AutomationService
 
         // Pengingat sekali per estimasi, ketika bulan estimasi tiba.
         PoBatch::whereIn('batch_status', ['open', 'closed', 'in_production'])
-            ->whereNotNull('estimated_month')->whereDate('estimated_month', '<=', today())
+            ->whereNotNull('estimated_month')->whereDate('estimated_month', '<=', today('Asia/Jakarta')->toDateString())
             ->where(function ($q) { $q->whereNull('estimate_reminded_for')->orWhereColumn('estimate_reminded_for', '!=', 'estimated_month'); })
             ->chunkById(100, function ($batches) {
                 foreach ($batches as $batch) $this->po->remindEstimate($batch);
             });
 
         // 3) voting berakhir
-        DesignPoll::where('poll_status', 'running')->where('end_date', '<', now())->get()->each(function (DesignPoll $poll) use (&$log) {
-            $this->polls->finish($poll);
+        DesignPoll::where('poll_status', 'running')->where('end_date', '<=', now())->get()->each(function (DesignPoll $poll) use (&$log) {
+            $this->polls->finish($poll, onlyIfDue: true);
             $log['polls']++;
         });
 
@@ -110,7 +109,7 @@ class AutomationService
 
         // 6) event pick-up berakhir
         CustomerOrder::where('shipping_method', 'event_pickup')->whereIn('order_status', ['paid', 'awaiting_production', 'in_production', 'production_completed', 'ready_for_pickup'])
-            ->whereHas('booth.event', fn ($q) => $q->whereDate('end_date', '<', today()))
+            ->whereHas('booth.event', fn ($q) => $q->whereDate('end_date', '<', today('Asia/Jakarta')->toDateString()))
             ->get()->each(function (CustomerOrder $o) use (&$log) {
                 $this->eventEnded($o);
                 $log['pickup_forfeit']++;
@@ -150,10 +149,10 @@ class AutomationService
         if ($kind === 'settlement') {
             $rest = (float) $o->total_amount - $o->load('payments')->paidAmount();
             $this->notify->send($o->buyer_id, 'po_settlement', "Pengingat pelunasan (H-{$daysLeft})",
-                "Sisa pembayaran {$o->order_code} " . Money::rp($rest) . ' jatuh tempo ' . $deadline->translatedFormat('d M Y H:i') . '. Lewat tenggat, pesanan gagal dan DP hangus.', $o);
+                "Sisa pembayaran {$o->order_code} " . Money::rp($rest) . ' jatuh tempo ' . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan gagal dan DP hangus.', $o);
         } else {
             $this->notify->send($o->artistProfile->user_id, 'order', "Pengingat kirim pesanan (H-{$daysLeft})",
-                "{$o->order_code} wajib dikirim paling lambat " . $deadline->translatedFormat('d M Y H:i') . '. Lewat tenggat, pesanan batal otomatis dan refund pembeli diproses.', $o);
+                "{$o->order_code} wajib dikirim paling lambat " . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan batal otomatis dan refund pembeli diproses.', $o);
         }
 
         return true;

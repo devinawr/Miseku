@@ -17,14 +17,17 @@ class PollService
 
     public function vote(DesignPoll $poll, DesignOption $option, User $user): void
     {
-        Fail::unless($option->design_poll_id === $poll->id, 'Opsi tidak valid.');
-        Fail::unless($poll->is_open, 'Voting ini tidak sedang berlangsung.');
-        Fail::unless($poll->artistProfile->user_id !== $user->id, 'Artis tidak bisa memilih di voting miliknya sendiri.');
-        Fail::unless(! DesignVote::where('design_poll_id', $poll->id)->where('user_id', $user->id)->exists(), 'Kamu sudah memberikan suara di voting ini (1 akun 1 suara).');
-
         try {
-            DesignVote::create(['design_poll_id' => $poll->id, 'design_option_id' => $option->id, 'user_id' => $user->id, 'voted_at' => now()]);
-        } catch (QueryException) {
+            DB::transaction(function () use ($poll, $option, $user) {
+                $poll = DesignPoll::whereKey($poll->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
+                Fail::unless((int) $option->design_poll_id === (int) $poll->id, 'Opsi tidak valid.');
+                Fail::unless($poll->is_open, 'Voting ini tidak sedang berlangsung.');
+                Fail::unless($poll->artistProfile->user_id !== $user->id, 'Artis tidak bisa memilih di voting miliknya sendiri.');
+                Fail::unless(! DesignVote::where('design_poll_id', $poll->id)->where('user_id', $user->id)->exists(), 'Kamu sudah memberikan suara di voting ini (1 akun 1 suara).');
+                DesignVote::create(['design_poll_id' => $poll->id, 'design_option_id' => $option->id, 'user_id' => $user->id, 'voted_at' => now()]);
+            });
+        } catch (QueryException $e) {
+            if (($e->errorInfo[0] ?? null) !== '23000') throw $e;
             Fail::because('Kamu sudah memberikan suara di voting ini.');
         }
     }
@@ -49,11 +52,12 @@ class PollService
     }
 
     /** Voting berakhir → tentukan pemenang (baca design_vote) + notifikasi. */
-    public function finish(DesignPoll $poll): ?DesignOption
+    public function finish(DesignPoll $poll, bool $onlyIfDue = false): ?DesignOption
     {
-        return DB::transaction(function () use ($poll) {
+        return DB::transaction(function () use ($poll, $onlyIfDue) {
             $poll = DesignPoll::whereKey($poll->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
 
+            if ($onlyIfDue && now()->lt($poll->end_date)) return null;
             if ($poll->poll_status !== 'running') {
                 return $poll->winner();
             }

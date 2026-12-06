@@ -27,7 +27,7 @@ class EventProposalReviewService
             if ($proposal->status !== 'pending') {
                 throw ValidationException::withMessages([$key => 'Usulan ini sudah diputuskan. Muat ulang halaman.']);
             }
-            if ($approve && $proposal->end_date->lt(today())) {
+            if ($approve && $proposal->end_date->toDateString() < today('Asia/Jakarta')->toDateString()) {
                 throw ValidationException::withMessages([$key => 'Tanggal event sudah lewat; tolak atau minta artis mengajukan ulang.']);
             }
             $event = $approve ? Event::create([

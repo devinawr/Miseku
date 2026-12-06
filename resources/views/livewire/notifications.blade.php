@@ -32,7 +32,7 @@
                         <span class="ms-chip ms-chip-muted">{{ \App\Livewire\Notifications::TYPES[$n->notification_type] ?? $n->notification_type }}</span>
                     </span>
                     <span class="mt-0.5 block text-sm text-ink-600">{{ $n->body }}</span>
-                    <span class="mt-1 block text-xs text-ink-400">{{ $n->created_at->translatedFormat('d M Y H:i') }}</span>
+                    <span class="mt-1 block text-xs text-ink-400">{{ $n->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</span>
                 </span>
             </button>
         @empty

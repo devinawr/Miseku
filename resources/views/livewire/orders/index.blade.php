@@ -55,7 +55,7 @@
                         @endif
                     </p>
                     @if ($first?->variant_name) <p class="text-xs text-brand-700">Varian: {{ $first->variant_name }}</p> @endif
-                    <p class="text-sm text-ink-500">{{ $order->artistProfile->shop_name }} · {{ $order->created_at->translatedFormat('d M Y') }}</p>
+                    <p class="text-sm text-ink-500">{{ $order->artistProfile->shop_name }} · {{ $order->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</p>
                     <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
                         <span class="font-extrabold text-ink-900"><x-rupiah :value="$order->total_amount" /></span>
                         @if ($pending)<span class="ms-chip bg-amber-100 text-amber-800">Tagihan {{ $pending->type_label }} <x-rupiah :value="$pending->amount" /></span>@endif

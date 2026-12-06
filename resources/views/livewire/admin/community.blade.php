@@ -32,7 +32,7 @@
                             <p class="flex flex-wrap items-center gap-2 text-sm">
                                 <span class="ms-chip bg-red-50 text-red-700"><x-icon name="flag" class="h-3.5 w-3.5" /> {{ $r->reason_label }}</span>
                                 <span class="ms-chip ms-chip-muted">{{ $r->is_topic_report ? 'Topik' : 'Pesan' }}</span>
-                                <span class="text-xs text-ink-500">{{ $r->created_at->translatedFormat('d M Y H:i') }}</span>
+                                <span class="text-xs text-ink-500">{{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</span>
                             </p>
                             <p class="mt-2 text-sm text-ink-600">
                                 Dilaporkan oleh <b class="text-ink-900">{{ $r->reporter?->name ?? '—' }}</b>
@@ -58,7 +58,7 @@
                     @if ($r->report_status !== 'pending')
                         <p class="mt-2 text-sm {{ $r->report_status === 'removed' ? 'text-red-700' : 'text-ink-600' }}">
                             <b>{{ $r->report_status === 'removed' ? 'Dihapus' : 'Ditolak' }}</b> oleh {{ $r->handler?->name ?? 'admin' }}
-                            · {{ $r->handled_at?->translatedFormat('d M Y H:i') }}
+                            · {{ $r->handled_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }}
                             @if ($r->admin_note) — {{ $r->admin_note }} @endif
                         </p>
                     @endif
@@ -96,7 +96,7 @@
                             <x-avatar :user="$t->creator" class="h-9 w-9 shrink-0 text-sm" />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate font-bold text-ink-900">{{ $t->title }}</p>
-                                <p class="truncate text-xs text-ink-500">{{ $t->fandom?->fandom_name }} · oleh {{ $t->creator?->name }} · {{ $t->created_at->translatedFormat('d M Y') }}</p>
+                                <p class="truncate text-xs text-ink-500">{{ $t->fandom?->fandom_name }} · oleh {{ $t->creator?->name }} · {{ $t->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</p>
                             </div>
                             <span class="ms-chip ms-chip-muted shrink-0"><x-icon name="chat" class="h-3.5 w-3.5" /> {{ $t->messages_count }}</span>
                         </button>
@@ -113,7 +113,7 @@
                             <div class="min-w-0">
                                 <p class="text-xs font-bold text-brand-700 uppercase">{{ $topic->fandom?->fandom_name }}</p>
                                 <h2 class="text-xl font-extrabold text-ink-900">{{ $topic->title }}</h2>
-                                <p class="text-xs text-ink-500">oleh {{ $topic->creator?->name }} · {{ $topic->created_at->translatedFormat('d M Y H:i') }}</p>
+                                <p class="text-xs text-ink-500">oleh {{ $topic->creator?->name }} · {{ $topic->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</p>
                             </div>
                             <div class="flex gap-2">
                                 <button type="button" wire:click="askDelete('topic', {{ $topic->id }})" class="ms-btn-ghost text-red-600"><x-icon name="trash" class="h-4.5 w-4.5" /> Hapus topik</button>
