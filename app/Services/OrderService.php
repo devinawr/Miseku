@@ -130,19 +130,21 @@ class OrderService
         });
     }
 
-    /** Checkout custom dengan skema pembayaran yang dipilih artis di penawaran. */
-    public function checkoutCustom(User $buyer, CustomOffer $offer, array $ship, ?int $addressId): CustomerOrder
+    /** Checkout custom: artis menentukan apakah DP tersedia, pembeli memilih DP atau penuh. */
+    public function checkoutCustom(User $buyer, CustomOffer $offer, array $ship, ?int $addressId, ?string $buyerScheme = null): CustomerOrder
     {
         Fail::unless(($ship['method'] ?? 'courier') === 'courier', 'Pesanan custom hanya dapat dikirim melalui kurir.');
-        return DB::transaction(function () use ($buyer, $offer, $ship, $addressId) {
+        return DB::transaction(function () use ($buyer, $offer, $ship, $addressId, $buyerScheme) {
             $request = \App\Models\CustomRequest::whereKey($offer->custom_request_id)->lockForUpdate()->firstOrFail();
             $offer = CustomOffer::whereKey($offer->id)->where('custom_request_id', $request->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
 
             Fail::unless($request->buyer_id === $buyer->id, 'Permintaan custom ini bukan milikmu.');
             Fail::unless(in_array($request->request_status, ['open', 'offered'], true), 'Permintaan ini sudah diproses.');
             Fail::unless($offer->offer_status === 'pending', 'Penawaran ini sudah tidak berlaku.');
-            $scheme = $offer->payment_scheme ?: 'full';
-            Fail::unless(in_array($scheme, ['full', 'dp'], true), 'Skema pembayaran tidak valid.');
+            $availableScheme = $offer->payment_scheme ?: 'full';
+            $scheme = $buyerScheme ?? $availableScheme;
+            Fail::unless(in_array($availableScheme, ['full', 'dp'], true) && in_array($scheme, ['full', 'dp'], true), 'Skema pembayaran tidak valid.');
+            Fail::unless($scheme !== 'dp' || $availableScheme === 'dp', 'Artis tidak menyediakan pembayaran DP untuk penawaran ini.');
             Fail::unless($scheme !== 'dp' || ((float) $offer->dp_amount > 0 && (float) $offer->dp_amount < (float) $offer->offer_price), 'Nominal DP tidak valid.');
 
             $address = $addressId ? $buyer->addresses()->find($addressId) : null;
@@ -577,7 +579,7 @@ class OrderService
                 return;
             }
 
-            $order->update(['order_status' => 'cancelled']);
+            $order->update(['order_status' => $paymentTimedOut ? 'failed' : 'cancelled']);
             if ($paymentTimedOut) {
                 Cancellation::create(['customer_order_id' => $order->id, 'requester_id' => null, 'cancellation_type' => 'payment_timeout', 'penalty_exempt' => true, 'reason' => $reason, 'cancellation_status' => 'approved', 'resolved_at' => now()]);
             }
@@ -586,7 +588,7 @@ class OrderService
             $order->customRequest?->update(['request_status' => 'cancelled']);
 
             if ($notify) {
-                $this->notify->send($order->buyer_id, 'payment', 'Pesanan dibatalkan', "{$order->order_code}: {$reason}", $order);
+                $this->notify->send($order->buyer_id, 'payment', $paymentTimedOut ? 'Pesanan gagal' : 'Pesanan dibatalkan', "{$order->order_code}: {$reason}", $order);
             }
         });
     }

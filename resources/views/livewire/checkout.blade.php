@@ -56,6 +56,15 @@
                                 @php $req = $this->offer->request; @endphp
                                 <p class="mt-1 font-bold text-ink-900">{{ $req->design_character }} · {{ $req->merchandiseType?->type_name }}</p>
                                 <p class="text-sm text-ink-500">{{ $req->quantity }} pcs · {{ $this->offer->estimated_completion_date ? 'estimasi selesai ' . $this->offer->estimated_completion_date->translatedFormat('d M Y') : 'estimasi ' . $this->offer->estimated_days . ' hari pengerjaan' }}</p>
+                                @if ($this->offer->payment_scheme === 'dp')
+                                    <div class="mt-2 flex flex-wrap gap-2" aria-label="Pilih skema pembayaran">
+                                        <button type="button" wire:click="setCustomScheme('dp')" @class(['ms-pill', 'ms-pill-active' => $customScheme === 'dp'])>DP <x-rupiah :value="$this->offer->dp_amount" /></button>
+                                        <button type="button" wire:click="setCustomScheme('full')" @class(['ms-pill', 'ms-pill-active' => $customScheme === 'full'])>Bayar penuh</button>
+                                    </div>
+                                    @if ($customScheme === 'dp')
+                                        <p class="mt-1 text-xs text-amber-700">Sisa dilunasi setelah produksi selesai, maks. {{ config('miseku.settlement_days') }} hari. Lewat tenggat → DP hangus. Ongkir dibayar bersama DP.</p>
+                                    @endif
+                                @endif
                             @endif
                             @foreach ($pkg['rows'] as $row)
                                 @php $p = $row['product']; $batch = $row['batch']; @endphp
@@ -100,8 +109,6 @@
                                 <button type="button" wire:click="$set('ship.{{ $artistId }}.method', 'event_pickup')" @class(['ms-pill', 'ms-pill-active' => ($s['method'] ?? '') === 'event_pickup'])>
                                     <x-icon name="calendar" class="h-4 w-4" /> Ambil di booth event
                                 </button>
-                            @elseif ($g['booths']->isNotEmpty())
-                                <span class="ms-hint self-center">Ada produk yang tidak bisa diambil di event.</span>
                             @endif
                         </div>
 

@@ -69,7 +69,7 @@
                         <span class="ms-chip ms-chip-muted ml-auto">{{ $of->status_label }}</span>
                     </div>
                     <p class="mt-2 text-xl font-extrabold text-ink-900"><x-rupiah :value="$of->offer_price" /> <span class="text-sm font-normal text-ink-500">· {{ $of->estimated_completion_date ? 'Estimasi selesai ' . $of->estimated_completion_date->translatedFormat('d M Y') : $of->estimated_days . ' hari' }}</span></p>
-                    <p class="text-sm">{{ $of->payment_scheme === 'dp' ? 'DP ' . \App\Support\Money::rp($of->dp_amount) . ' + ongkir; sisa dibayar setelah produksi.' : 'Bayar penuh' }}</p>
+                    <p class="text-sm">{{ $of->payment_scheme === 'dp' ? 'Bisa DP ' . \App\Support\Money::rp($of->dp_amount) . ' + ongkir atau bayar penuh; jika DP, sisa dibayar setelah produksi.' : 'Bayar penuh' }}</p>
                     @if ($of->note)<p class="mt-1 text-sm text-ink-600">{{ $of->note }}</p>@endif
                     <div class="mt-3 flex flex-wrap gap-2">
                         @if ($isOwner)

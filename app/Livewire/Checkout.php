@@ -38,6 +38,9 @@ class Checkout extends Component
 
     public ?int $addressId = null;
 
+    /** Pembeli boleh membayar penuh meskipun artis menyediakan DP. */
+    public string $customScheme = 'full';
+
     /** artistProfileId => ['method','courier','service','booth_id'] */
     public array $ship = [];
 
@@ -48,6 +51,7 @@ class Checkout extends Component
         if ($this->offerId) {
             $offer = $this->offer;
             abort_unless($offer && $offer->request->buyer_id === $user->id, 404);
+            $this->customScheme = $offer->payment_scheme === 'dp' ? 'dp' : 'full';
         } else {
             $this->lines = array_values(session('checkout_lines', []));
             $this->cartItemIds = session('checkout_cart_ids', []);
@@ -112,7 +116,7 @@ class Checkout extends Component
                 'artist'   => $o->artistProfile,
                 'packages' => [[
                     'label' => 'Pesanan custom', 'qty' => (int) $o->request->quantity, 'subtotal' => (float) $o->offer_price,
-                    'first' => $o->payment_scheme === 'dp' ? (float) $o->dp_amount : null, 'rows' => [],
+                    'first' => $o->payment_scheme === 'dp' && $this->customScheme === 'dp' ? (float) $o->dp_amount : null, 'rows' => [],
                 ]],
                 'pickupAllowed' => false,
             ];
@@ -158,7 +162,7 @@ class Checkout extends Component
 
         foreach ($groups as $aid => &$g) {
             $s = $this->ship[$aid] ?? ['method' => 'courier', 'courier' => 'jne', 'service' => 'REG'];
-            $g['booths'] = $orders->pickupBooths($aid);
+            $g['booths'] = $this->offer ? collect() : $orders->pickupBooths($aid);
             $g['quotes'] = [];
             $g['error'] = null;
             $totalQty = array_sum(array_column($g['packages'], 'qty'));
@@ -210,6 +214,14 @@ class Checkout extends Component
         ];
     }
 
+    public function setCustomScheme(string $scheme): void
+    {
+        if (! $this->offer || ! in_array($scheme, ['full', 'dp'], true)) return;
+        if ($scheme === 'dp' && $this->offer->payment_scheme !== 'dp') return;
+        $this->customScheme = $scheme;
+        unset($this->groups, $this->totals);
+    }
+
     public function setScheme(int $index, string $scheme): void
     {
         if (isset($this->lines[$index])) {
@@ -232,7 +244,7 @@ class Checkout extends Component
             $orders = app(OrderService::class);
 
             if ($this->offer) {
-                return collect([$orders->checkoutCustom($user, $this->offer, $this->ship[$this->offer->artist_profile_id] ?? [], $this->addressId)]);
+                return collect([$orders->checkoutCustom($user, $this->offer, $this->ship[$this->offer->artist_profile_id] ?? [], $this->addressId, $this->customScheme)]);
             }
 
             return $orders->checkout($user, $this->lines, $this->ship, $this->addressId, $this->cartItemIds);

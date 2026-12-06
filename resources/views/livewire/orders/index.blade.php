@@ -33,7 +33,7 @@
                     'ready_for_pickup' => 'Pesanan siap diambil di booth. Lihat detail pesanan untuk informasi pengambilan.',
                     'completed' => $order->returns->whereIn('return_status', ['submitted', 'processing', 'approved', 'completed'])->isNotEmpty() ? 'Pesanan selesai. Pengajuan retur sudah tercatat; lihat statusnya di detail pesanan. Jika ada kendala, silakan chat CS.' : ($order->order_type !== 'ots_event' && $order->completed_at && now()->lte($order->completed_at->copy()->addDays(config('miseku.return_days'))) ? 'Pesanan selesai. Ajukan retur dengan bukti paling lambat ' . $order->completed_at->copy()->addDays(config('miseku.return_days'))->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' . '. Jika ada kendala, silakan chat CS.' : 'Pesanan selesai. Jika ada kendala, silakan chat CS.'),
                     'cancelled' => $order->cancellations->firstWhere('cancellation_type', 'payment_timeout')?->reason ?? ($order->payments->whereIn('payment_type', ['full', 'dp'])->where('payment_status', 'expired')->isNotEmpty() ? 'Pesanan dibatalkan karena tagihan awal kedaluwarsa.' : 'Pesanan dibatalkan. Lihat detail pesanan untuk informasi selengkapnya.'),
-                    'failed' => 'Pesanan gagal. Lihat detail pesanan untuk informasi selengkapnya.',
+                    'failed' => $order->cancellations->firstWhere('cancellation_type', 'payment_timeout')?->reason ?? 'Pesanan gagal. Lihat detail pesanan untuk informasi selengkapnya.',
                     default => 'Lihat detail pesanan untuk informasi terbaru.',
                 };
             @endphp
