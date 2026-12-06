@@ -27,7 +27,13 @@ class OrderShow extends Component
 
     public string $tracking = '';
 
+    public $shippingPhoto = null;
+    public $customProductPhoto = null;
+
     public string $note = '';
+
+    public string $returnAddress = '';
+    public $returnArtistPhoto = null;
 
     public string $cancelReason = '';
 
@@ -74,14 +80,23 @@ class OrderShow extends Component
 
     public function completeProduction(): void
     {
-        $this->attempt(fn () => $this->svc()->completeProduction($this->order), 'Produksi ditandai selesai.');
+        if ($this->order->order_type === 'custom') $this->validate(['customProductPhoto' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096'], [], ['customProductPhoto' => 'foto produk custom']);
+        $path = $this->customProductPhoto?->store('order-proofs', 'local');
+        try { $ok = $this->attempt(fn () => $this->svc()->completeProduction($this->order, $path), 'Produksi ditandai selesai.'); }
+        catch (\Throwable $e) { if ($path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path); throw $e; }
+        if (! $ok && $path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+        if ($ok) $this->reset('customProductPhoto');
         $this->done();
     }
 
     public function ship(): void
     {
-        $this->validate(['courier' => 'required|string|max:40', 'tracking' => 'required|string|min:4|max:60'], [], ['courier' => 'kurir', 'tracking' => 'nomor resi']);
-        $this->attempt(fn () => $this->svc()->ship($this->order, $this->courier, $this->tracking), 'Resi tersimpan, pembeli dikabari.');
+        $this->validate(['courier' => 'required|string|max:40', 'tracking' => 'required|string|min:4|max:60', 'shippingPhoto' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096'], [], ['courier' => 'kurir', 'tracking' => 'nomor resi', 'shippingPhoto' => 'foto paket']);
+        $path = $this->shippingPhoto->store('order-proofs', 'local');
+        try { $ok = $this->attempt(fn () => $this->svc()->ship($this->order, $this->courier, $this->tracking, $path), 'Resi dan foto paket tersimpan.'); }
+        catch (\Throwable $e) { if ($path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path); throw $e; }
+        if (! $ok && $path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+        if ($ok) $this->reset('shippingPhoto');
         $this->done();
     }
 
@@ -113,18 +128,35 @@ class OrderShow extends Component
     public function reviewReturn(int $id, bool $approve): void
     {
         $this->note = trim($this->note);
-        $this->validate(['note' => ($approve ? 'nullable' : 'required') . '|string|' . ($approve ? '' : 'min:3|') . 'max:500'], [], ['note' => 'catatan penolakan']);
+        $this->validate(['note' => ($approve ? 'nullable' : 'required') . '|string|' . ($approve ? '' : 'min:3|') . 'max:500',
+            'returnAddress' => ($approve ? 'required|string|min:10|max:1000' : 'nullable|string|max:1000'),
+            'returnArtistPhoto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096'], [], ['note' => 'catatan penolakan', 'returnAddress' => 'alamat retur']);
         $ret = OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
-        $this->attempt(fn () => app(ReturnService::class)->review($ret, Auth::user(), $approve, $this->note), $approve ? 'Retur disetujui — tunggu barang dikirim balik.' : 'Retur ditolak.');
+        $path = $this->returnArtistPhoto?->store('order-proofs', 'local');
+        $ok = $this->attempt(fn () => app(ReturnService::class)->review($ret, Auth::user(), $approve, $this->note, $this->returnAddress, $path), $approve ? 'Retur disetujui — tunggu barang dikirim balik.' : 'Retur ditolak.');
+        if (! $ok && $path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+        if ($ok) $this->reset('returnAddress', 'returnArtistPhoto');
         $this->done();
     }
 
     public function inspectReturn(int $id, bool $ok): void
     {
         $this->note = trim($this->note);
-        $this->validate(['note' => ($ok ? 'nullable' : 'required') . '|string|' . ($ok ? '' : 'min:3|') . 'max:500'], [], ['note' => 'catatan penolakan']);
+        $this->validate(['note' => ($ok ? 'nullable' : 'required') . '|string|' . ($ok ? '' : 'min:3|') . 'max:500', 'returnArtistPhoto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096'], [], ['note' => 'catatan penolakan']);
         $ret = OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
-        $this->attempt(fn () => app(ReturnService::class)->inspect($ret, Auth::user(), $ok, $this->note), $ok ? 'Barang retur diterima — refund diproses.' : 'Retur ditolak setelah pemeriksaan.');
+        $path = $this->returnArtistPhoto?->store('order-proofs', 'local');
+        $saved = $this->attempt(fn () => app(ReturnService::class)->inspect($ret, Auth::user(), $ok, $this->note, $path), $ok ? 'Barang retur diterima — refund diproses.' : 'Retur ditolak setelah pemeriksaan.');
+        if (! $saved && $path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+        if ($saved) $this->reset('returnArtistPhoto');
+        $this->done();
+    }
+
+    public function updateReturnAddress(int $id): void
+    {
+        $this->validate(['returnAddress' => 'required|string|min:10|max:1000']);
+        $ret = OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
+        $ok = $this->attempt(fn () => app(ReturnService::class)->updateAddress($ret, Auth::user(), $this->returnAddress), 'Alamat retur disimpan.');
+        if ($ok) $this->reset('returnAddress');
         $this->done();
     }
 
@@ -147,20 +179,11 @@ class OrderShow extends Component
     {
         $o = $this->order->load([
             'items.product.primaryImage', 'items.batch', 'artistProfile', 'buyer', 'address', 'booth.event', 'customRequest.merchandiseType',
-            'payments' => fn ($q) => $q->orderBy('id'), 'pickup', 'cancellations.requester', 'returns.photos', 'reviews.photos', 'productReviews.photos',
+            'payments' => fn ($q) => $q->orderBy('id'), 'pickup', 'cancellations.requester', 'returns.photos', 'returns.privatePhotos', 'privatePhotos', 'reviews.photos', 'productReviews.photos',
         ]);
 
         abort_unless($o->artistProfile->user_id === Auth::id(), 403);
-        $ratings = \App\Models\Review::where('reviewee_id', $o->buyer_id)->where('direction', 'artist_to_buyer');
-        $buyerRatingBreakdown = [
-            'average' => (float) (clone $ratings)->avg('rating'),
-            'count' => (clone $ratings)->count(),
-            'penalty' => app(\App\Services\RatingService::class)->penaltySummary(buyer: $o->buyer),
-            'setting' => \App\Models\PlatformSetting::current(),
-        ];
-
         return view('livewire.studio.order-show', [
-            'buyerRatingBreakdown' => $buyerRatingBreakdown,
             'o'           => $o,
             'ready'       => $this->svc()->isReadyToShip($o),
             'openCase'    => app(CancellationService::class)->openCase($o),

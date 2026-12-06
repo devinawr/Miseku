@@ -11,7 +11,7 @@
                     <p class="font-bold text-ink-900">{{ $r->design_character }} · {{ $r->merchandiseType?->type_name }}</p>
                     <p class="text-sm text-ink-500">{{ $r->quantity }} pcs · budget <x-rupiah :value="$r->budget_price" /> · {{ $r->created_at->translatedFormat('d M Y') }}</p>
                 </div>
-                @if ($r->offers_count)<span class="ms-chip ms-chip-po">{{ $r->offers_count }} penawaran baru</span>@endif
+                @if ($r->offers_count && in_array($r->request_status, ['open', 'offered'], true))<span class="ms-chip ms-chip-po">{{ $r->offers_count }} penawaran baru</span>@endif
                 <span class="ms-chip ms-chip-muted">{{ $r->status_label }}</span>
             </a>
         @empty

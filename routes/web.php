@@ -48,6 +48,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/bayar/{payment}', Livewire\PaymentPage::class)->name('payments.show');
     Route::get('/pesanan', Livewire\Orders\Index::class)->name('orders.index');
     Route::get('/pesanan/{order}', Livewire\Orders\Show::class)->name('orders.show');
+    Route::get('/bukti-pesanan/{file}', function (\App\Models\FileUpload $file) {
+        $returnTypes = ['return_artist_response', 'return_delivery_proof'];
+        if (in_array($file->source_table, $returnTypes, true)) {
+            $case = \App\Models\OrderReturn::with('order.artistProfile')->findOrFail($file->source_id);
+            $order = $case->order;
+        } elseif (in_array($file->source_table, ['order_shipping_proof', 'order_custom_product'], true)) {
+            $order = \App\Models\CustomerOrder::with('artistProfile')->findOrFail($file->source_id);
+        } else abort(404);
+        abort_unless(Auth::user()->isAdmin() || $order->buyer_id === Auth::id() || $order->artistProfile?->user_id === Auth::id(), 404);
+        abort_unless(str_starts_with($file->url, 'order-proofs/') && \Illuminate\Support\Facades\Storage::disk('local')->exists($file->url), 404);
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($file->url, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    })->name('orders.proof');
     Route::get('/notifikasi', Livewire\Notifications::class)->name('notifications');
     Route::get('/chat', Livewire\Chat::class)->name('chat');
     Route::get('/custom', Livewire\Custom\Index::class)->name('custom.index');

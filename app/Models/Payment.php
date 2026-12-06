@@ -13,7 +13,7 @@ class Payment extends Model
 
     protected $fillable = [
         'customer_order_id', 'payment_type', 'amount', 'payment_method', 'midtrans_order_id',
-        'midtrans_transaction_id', 'midtrans_settled_at', 'snap_token', 'snap_token_expires_at', 'refund_method', 'refund_proof', 'payment_status', 'paid_at',
+        'source_payment_id', 'midtrans_transaction_id', 'midtrans_settled_at', 'snap_token', 'snap_token_expires_at', 'refund_method', 'refund_proof', 'payment_status', 'paid_at',
     ];
 
     protected function casts(): array
@@ -31,6 +31,11 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(CustomerOrder::class, 'customer_order_id');
+    }
+
+    public function sourcePayment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class, 'source_payment_id');
     }
 
     public function refundBankAccount(): HasOne

@@ -137,6 +137,9 @@ class Product extends Model
             $w->where('product_name', 'like', "%{$term}%")
                 ->orWhereHas('character', fn (Builder $c) => $c->where('character_name', 'like', "%{$term}%"))
                 ->orWhereHas('character.fandom', fn (Builder $f) => $f->where('fandom_name', 'like', "%{$term}%"))
+                ->orWhereHas('variants.characters', fn (Builder $c) => $c->active()->whereHas('fandom', fn (Builder $f) => $f->active())->where('character_name', 'like', "%{$term}%"))
+                ->orWhereHas('variants.characters.fandom', fn (Builder $f) => $f->active()->where('fandom_name', 'like', "%{$term}%"))
+                ->orWhereHas('variants.fandoms', fn (Builder $f) => $f->active()->where('fandom_name', 'like', "%{$term}%"))
                 ->orWhereHas('merchandiseType', fn (Builder $m) => $m->where('type_name', 'like', "%{$term}%"))
                 ->orWhereHas('artistProfile', fn (Builder $a) => $a->where('shop_name', 'like', "%{$term}%"));
         });

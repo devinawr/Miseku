@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
  * 1. Representasi item
  *    Setiap produk = vektor multi-hot di atas tiga blok atribut:
  *      [karakter_1..karakter_n | fandom_1..fandom_m | jenis_1..jenis_k]
- *    Produk punya tepat satu karakter, satu fandom (turunan karakter), dan satu
- *    jenis merchandise → tiga posisi bernilai 1, sisanya 0.
+ *    Produk punya satu karakter utama serta tag karakter/fandom opsional dari
+ *    varian; setiap atribut unik dinyalakan sekali dalam vektor.
  *
  * 2. Profil pengguna
  *    Vektor berdimensi sama, berisi jumlah (berbobot) atribut dari:
@@ -82,9 +82,9 @@ class ContentBasedRecommender
             if (! $p) {
                 return;
             }
-            $add('character', $p->fandom_character_id, $value);
-            $add('fandom', $p->character?->fandom_id, $value);
-            $add('type', $p->merchandise_type_id, $value);
+            foreach ($this->itemAttributes($p) as $block => $ids) {
+                foreach ($ids as $id) $add($block, $id, $value);
+            }
         };
 
         // (a) fandom favorit — hanya blok fandom yang terisi
@@ -111,7 +111,7 @@ class ContentBasedRecommender
             ->where('user_id', $user->id)
             ->latest('viewed_at')
             ->limit(self::LIMIT_VIEW)
-            ->with('product.character:id,fandom_id')
+            ->with(['product.character:id,fandom_id', 'product.variants.fandoms', 'product.variants.characters.fandom'])
             ->get()
             ->each(function (ProductView $pv) use ($addProduct, &$sources) {
                 $addProduct($pv->product, self::SIGNALS['view']);
@@ -121,7 +121,7 @@ class ContentBasedRecommender
         // (d) keranjang
         CartItem::query()
             ->where('user_id', $user->id)
-            ->with('product.character:id,fandom_id')
+            ->with(['product.character:id,fandom_id', 'product.variants.fandoms', 'product.variants.characters.fandom'])
             ->get()
             ->each(function (CartItem $c) use ($addProduct, &$sources) {
                 $addProduct($c->product, self::SIGNALS['cart']);
@@ -132,7 +132,7 @@ class ContentBasedRecommender
         OrderItem::query()
             ->whereHas('order', fn ($q) => $q->where('buyer_id', $user->id)
                 ->whereNotIn('order_status', ['cancelled', 'failed']))
-            ->with('product.character:id,fandom_id')
+            ->with(['product.character:id,fandom_id', 'product.variants.fandoms', 'product.variants.characters.fandom'])
             ->get()
             ->each(function (OrderItem $oi) use ($addProduct, &$sources) {
                 $addProduct($oi->product, self::SIGNALS['purchase']);
@@ -203,13 +203,8 @@ class ContentBasedRecommender
     /** Produk serupa (item-to-item): profil = vektor produk itu sendiri. */
     public function similarTo(Product $product, int $limit = 4): Collection
     {
-        $product->loadMissing('character');
-
-        $profile = [
-            'character' => [$product->fandom_character_id => 1.0],
-            'fandom'    => [$product->character?->fandom_id => 1.0],
-            'type'      => [$product->merchandise_type_id => 1.0],
-        ];
+        $profile = [];
+        foreach ($this->itemAttributes($product) as $block => $ids) $profile[$block] = array_fill_keys($ids, 1.0);
 
         $candidates = $this->candidates()->whereKeyNot($product->id)->get();
 
@@ -229,20 +224,15 @@ class ContentBasedRecommender
             }
         }
 
-        $item = [
-            'character' => $p->fandom_character_id,
-            'fandom'    => $p->character?->fandom_id,
-            'type'      => $p->merchandise_type_id,
-        ];
+        $item = $this->itemAttributes($p);
 
         $dot = 0.0;
         $normB = 0.0;
         foreach (self::WEIGHTS as $block => $w) {
-            if (! $item[$block]) {
-                continue;
+            foreach ($item[$block] as $id) {
+                $normB += $w;
+                $dot += $w * ($profile[$block][$id] ?? 0);
             }
-            $normB += $w;                                            // wᵢ · 1²
-            $dot   += $w * ($profile[$block][$item[$block]] ?? 0);   // wᵢ · Aᵢ · 1
         }
 
         if ($normA <= 0 || $normB <= 0) {
@@ -252,11 +242,26 @@ class ContentBasedRecommender
         return $dot / (sqrt($normA) * sqrt($normB));
     }
 
+    /** Satu atribut dihitung sekali walaupun muncul pada beberapa varian. */
+    private function itemAttributes(Product $p): array
+    {
+        $p->loadMissing(['character', 'variants.fandoms', 'variants.characters.fandom']);
+        $out = ['character' => [$p->fandom_character_id], 'fandom' => [$p->character?->fandom_id], 'type' => [$p->merchandise_type_id]];
+        foreach ($p->variants as $variant) {
+            foreach ($variant->fandoms as $f) if ($f->status === 'active') $out['fandom'][] = $f->id;
+            foreach ($variant->characters as $c) if ($c->status === 'active' && $c->fandom?->status === 'active') {
+                $out['character'][] = $c->id; $out['fandom'][] = $c->fandom_id;
+            }
+        }
+        foreach ($out as $block => $ids) $out[$block] = array_values(array_unique(array_filter($ids)));
+        return $out;
+    }
+
     private function candidates()
     {
         return Product::query()
             ->visible()
-            ->with(['primaryImage', 'openBatch', 'artistProfile', 'merchandiseType', 'character.fandom']);
+            ->with(['primaryImage', 'openBatch', 'artistProfile', 'merchandiseType', 'character.fandom', 'variants.fandoms', 'variants.characters.fandom']);
     }
 
     private function rank(array $profile, Collection $candidates, int $limit, bool $withReason = true): Collection
@@ -284,17 +289,17 @@ class ContentBasedRecommender
     /** Atribut dengan kontribusi terbesar → dijadikan alasan yang tampil di kartu. */
     private function reason(array $profile, Product $p): string
     {
-        $contrib = [
-            'character' => self::WEIGHTS['character'] * ($profile['character'][$p->fandom_character_id] ?? 0),
-            'fandom'    => self::WEIGHTS['fandom'] * ($profile['fandom'][$p->character?->fandom_id] ?? 0),
-            'type'      => self::WEIGHTS['type'] * ($profile['type'][$p->merchandise_type_id] ?? 0),
-        ];
+        $item = $this->itemAttributes($p);
+        $contrib = [];
+        foreach (self::WEIGHTS as $block => $weight) {
+            $contrib[$block] = $weight * array_sum(array_map(fn ($id) => $profile[$block][$id] ?? 0, $item[$block]));
+        }
 
         arsort($contrib);
 
         return match (array_key_first($contrib)) {
-            'character' => 'Karena kamu suka ' . $p->character?->character_name,
-            'fandom'    => 'Dari fandom ' . $p->character?->fandom?->fandom_name,
+            'character' => 'Sesuai karakter yang kamu sukai',
+            'fandom'    => 'Sesuai fandom yang kamu sukai',
             default     => 'Kamu sering lihat ' . $p->merchandiseType?->type_name,
         };
     }

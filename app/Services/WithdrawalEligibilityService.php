@@ -21,7 +21,7 @@ class WithdrawalEligibilityService
     {
         $connection = config('database.connections.mysql', []);
         $db = (string) ($connection['database'] ?? '');
-        $isDemoDb = in_array($db, ['miseku_demo_25nov2026', 'miseku_demo_30nov2026'], true)
+        $isDemoDb = $db === 'miseku_demo_25nov2026'
             || (app()->environment('testing') && str_ends_with($db, '_test'));
         $localHost = in_array((string) ($connection['host'] ?? ''), ['127.0.0.1', 'localhost', '::1'], true);
         return app()->environment(['local', 'testing']) && config('database.default') === 'mysql'
@@ -32,7 +32,6 @@ class WithdrawalEligibilityService
     /** Batas internal dihitung dari waktu pembayaran sukses; bukan bukti settlement bank. */
     private function settlementAt(Payment $payment): ?CarbonImmutable
     {
-        if (str_starts_with((string) $payment->midtrans_transaction_id, 'SIM-') && ! $this->isDemoSimulation()) return null;
         return $payment->paid_at ? CarbonImmutable::parse($payment->paid_at) : null;
     }
 
@@ -62,6 +61,15 @@ class WithdrawalEligibilityService
         }
         return $start <= $from && $end >= $through;
     }
+    /** Waktu siap internal dari satu pembayaran; kalender harus mencakup seluruh periode. */
+    public function paymentReadyAt(Payment $payment): ?CarbonImmutable
+    {
+        $paid = $this->settlementAt($payment);
+        if (! $paid) return null;
+        $ready = $this->readyAt($paid);
+        return $this->calendarCovers($paid->setTimezone('Asia/Jakarta')->toDateString(), $ready->toDateString()) ? $ready : null;
+    }
+
     /** Debit dialokasikan ke saldo matang terlebih dahulu, sengaja konservatif. */
     public function summary(ArtistProfile $artist): array
     {
@@ -76,16 +84,31 @@ class WithdrawalEligibilityService
         foreach ($txs as $tx) {
             $amount = $this->cents($tx->amount);
             if ($tx->mutation_type === 'credit' && in_array($tx->category, ['release', 'forfeiture'], true)) {
-                $rows = $payments->get($tx->customer_order_id, collect());
-                $settlements = $rows->map(fn (Payment $p) => $this->settlementAt($p));
-                if (! $tx->customer_order_id || $rows->isEmpty() || $settlements->contains(fn ($value) => ! $value)) { $missing = true; $unverified += $amount; continue; }
-                $ready = $settlements->map(fn ($date) => $this->readyAt($date))->max();
-                $earliest = $settlements->map(fn ($date) => $date->setTimezone('Asia/Jakarta')->toDateString())->min();
-                if (! $this->calendarCovers($earliest, $ready->toDateString())) { $calendarMissing = true; $unverified += $amount; continue; }
-                if (now()->gte($ready)) $mature += $amount;
-                else {
-                    $immature += $amount;
-                    if ($nextAt === null || $ready->lt($nextAt)) $nextAt = $ready;
+                $rows = $payments->get($tx->customer_order_id, collect())->sortBy(fn ($payment) => sprintf('%020d', $payment->id));
+                $gross = $this->cents($tx->gross_amount);
+                $net = $this->cents($tx->amount);
+                $sum = $rows->sum(fn ($payment) => $this->cents($payment->amount));
+                // Jangan mengarang alokasi saat jurnal historis tidak cocok.
+                if (! $tx->customer_order_id || $rows->isEmpty() || $sum !== $gross || $net < 0 || $net > $gross) {
+                    $missing = true; $unverified += $amount; continue;
+                }
+                // Fee dikurangi dari pembayaran terdahulu terlebih dahulu.
+                $feeRemaining = $gross - $net;
+                foreach ($rows as $payment) {
+                    $piece = $this->cents($payment->amount);
+                    $fee = min($feeRemaining, $piece);
+                    $feeRemaining -= $fee;
+                    $piece -= $fee;
+                    if ($piece <= 0) continue;
+                    $ready = $this->paymentReadyAt($payment);
+                    if (! $ready) {
+                        $unverified += $piece;
+                        if ($payment->paid_at) $calendarMissing = true; else $missing = true;
+                    } elseif (now()->gte($ready)) $mature += $piece;
+                    else {
+                        $immature += $piece;
+                        if ($nextAt === null || $ready->lt($nextAt)) $nextAt = $ready;
+                    }
                 }
             } elseif ($tx->mutation_type === 'debit' && $tx->category === 'withdrawal') $withdrawn += $amount;
             elseif ($tx->mutation_type === 'debit' && $tx->category === 'refund') {

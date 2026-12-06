@@ -182,6 +182,18 @@
                             @error('variantPhotos.'.$i) <span class="ms-error">{{ $message }}</span> @enderror
                             <button type="button" wire:click="removeVariant({{ $i }})" class="ms-link mt-2 text-xs">Hapus varian</button>
                         </div>
+                        <label class="sm:col-span-3"><span class="ms-label">Tag fandom varian (boleh lebih dari satu)</span>
+                            <select multiple wire:model="variants.{{ $i }}.fandom_ids" class="ms-select" size="4">
+                                @foreach ($this->fandoms->where('status', 'active') as $f) <option value="{{ $f->id }}">{{ $f->fandom_name }}</option> @endforeach
+                            </select><span class="ms-hint">Gunakan Ctrl/Command untuk memilih beberapa.</span>
+                            @error('variants.'.$i.'.fandom_ids.*') <span class="ms-error">{{ $message }}</span> @enderror
+                        </label>
+                        <label class="sm:col-span-3"><span class="ms-label">Tag karakter varian (boleh lebih dari satu)</span>
+                            <select multiple wire:model="variants.{{ $i }}.character_ids" class="ms-select" size="5">
+                                @foreach ($this->variantCharacters as $c) <option value="{{ $c->id }}">{{ $c->fandom->fandom_name }} — {{ $c->character_name }}</option> @endforeach
+                            </select><span class="ms-hint">Fandom karakter ikut menjadi tag produk.</span>
+                            @error('variants.'.$i.'.character_ids.*') <span class="ms-error">{{ $message }}</span> @enderror
+                        </label>
                     </div>
                 @endforeach
                 @error('variants') <p class="ms-error">{{ $message }}</p> @enderror
@@ -234,7 +246,7 @@
                             </div>
                         </div>
                         @if ($payment_scheme === 'dp')
-                            <div class="sm:col-span-2">
+                            <div>
                                 <label for="dp_amount" class="ms-label">Nominal DP</label>
                                 <div class="relative">
                                     <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-bold text-ink-500">Rp</span>
@@ -244,12 +256,12 @@
                             </div>
                         @endif
                         <div>
-                            <label for="closes_at" class="ms-label sm:flex sm:min-h-[3rem] sm:items-end">PO ditutup</label>
+                            <label for="closes_at" class="ms-label">PO ditutup</label>
                             <input id="closes_at" type="date" min="{{ now()->format('Y-m-d') }}" wire:model.blur="closes_at" class="ms-input">
                             @error('closes_at') <p class="ms-error">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label for="estimated_month" class="ms-label sm:flex sm:min-h-[3rem] sm:items-end"><span>Estimasi barang jadi (bulan dan tahun)&nbsp;<span class="text-red-600">*</span></span></label>
+                            <label for="estimated_month" class="ms-label">Estimasi barang jadi (bulan dan tahun) <span class="text-red-600">*</span></label>
                             <input id="estimated_month" type="month" min="{{ now()->format('Y-m') }}" wire:model.blur="estimated_month" class="ms-input" required aria-describedby="estimated-month-hint">
                             <p id="estimated-month-hint" class="ms-hint">Pilih bulan dan tahun, contohnya Februari 2027.</p>
                             @error('estimated_month') <p class="ms-error">{{ $message }}</p> @enderror

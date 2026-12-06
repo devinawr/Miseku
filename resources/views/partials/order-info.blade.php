@@ -47,6 +47,9 @@
         <div class="px-5 py-4 text-sm">
             <p class="font-bold text-ink-900">{{ $r->design_character }} · {{ $r->merchandiseType?->type_name }} · {{ $r->quantity }} pcs</p>
             <p class="mt-1 whitespace-pre-line text-ink-600">{{ $r->specification }}</p>
+            @foreach ($o->privatePhotos->where('source_table', 'order_custom_product') as $ph)
+                <a href="{{ route('orders.proof', $ph) }}" target="_blank"><img src="{{ route('orders.proof', $ph) }}" alt="Foto produk custom selesai" class="mt-2 h-32 w-32 rounded-xl object-cover"></a>
+            @endforeach
             <a href="{{ $sellerView ? route('studio.custom.show', $r) : route('custom.show', $r) }}" wire:navigate class="ms-link mt-2 text-sm">Lihat permintaan custom</a>
         </div>
     @endif
@@ -86,6 +89,7 @@
             @if ($o->address->recipient_phone)<p class="text-ink-600">HP penerima: {{ $o->address->recipient_phone }}</p>@endif
             <p class="text-ink-600">{{ $o->address->one_line }}</p>
         @endif
+        @foreach ($o->privatePhotos->where('source_table', 'order_shipping_proof') as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link mt-2 inline-block">Lihat foto paket siap dikirim</a>@endforeach
         <p class="mt-2 text-ink-600">Kurir: <b>{{ $o->courier ?: '-' }}</b> @if ($o->tracking_number) · Resi <b class="font-mono">{{ $o->tracking_number }}</b>@endif</p>
         @if ($o->tracking_number)
             <p class="mt-1 text-ink-500">Salin nomor resi dan cek langsung di situs kurir.
@@ -151,6 +155,8 @@
             <div class="rounded-xl bg-ink-50 px-4 py-3" wire:key="r-{{ $r->id }}">
                 <p><b>Retur</b> — <b>{{ $r->status_label }}</b> · {{ $r->created_at->translatedFormat('d M Y') }}</p>
                 <p class="text-ink-600">Alasan: {{ $r->reason }}</p>
+                @if ($r->artist_response)<p>Tanggapan artis: {{ $r->artist_response }}</p>@endif
+                @foreach ($r->privatePhotos as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link">Lihat foto bukti</a>@endforeach
                 <div class="mt-2 flex flex-wrap gap-2">
                     @foreach ($r->photos as $ph)<a href="{{ $ph->url }}" target="_blank"><img src="{{ $ph->url }}" class="h-16 w-16 rounded-lg object-cover" alt=""></a>@endforeach
                 </div>

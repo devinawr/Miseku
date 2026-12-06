@@ -8,16 +8,7 @@ use App\Support\Money;
 use App\Support\Fail;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Refund dana yang sudah dibayar (BPMN 3 PO gagal, BPMN 5 batal/retur, BPMN 2 timeout kirim).
- *
- * Tiap pembayaran sukses direfund dengan 1 baris payment bertipe "refund":
- *  - Mode simulasi        → refund_method midtrans_api, langsung success.
- *  - Mode Midtrans (live) → coba API refund (QRIS/GoPay/ShopeePay). VA tidak bisa
- *    direfund lewat API → refund_method manual_transfer, status pending sampai admin
- *    mengunggah bukti transfer (menu Admin → Refund manual).
- * Saldo artis disesuaikan saat itu juga (dana tertahan / tersedia berkurang).
- */
+/** Refund manual per pembayaran, menunggu tiga hari kerja dan verifikasi admin. */
 class RefundService
 {
     public function __construct(
@@ -26,77 +17,47 @@ class RefundService
         private NotificationService $notify,
     ) {}
 
-    /** @return array{total: float, manual: bool} */
+    /** Refund baru selalu masuk antrean manual, satu baris untuk setiap pembayaran sumber. */
     public function refundOrder(CustomerOrder $order, string $reason): array
     {
         return DB::transaction(function () use ($order, $reason) {
-            $order->load('payments');
-            $total = 0.0;
-            $manual = false;
-
-            // tagihan yang masih menunggu ditutup
+            $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $payments = $order->payments()->lockForUpdate()->orderBy('id')->get();
+            // Tidak menebak hubungan refund lama: risiko refund ganda.
+            Fail::unless(! $payments->where('payment_type', 'refund')->whereIn('payment_status', ['success', 'pending'])->contains(fn ($p) => ! $p->source_payment_id),
+                'Refund lama belum memiliki pembayaran sumber. Minta admin memeriksa dan merekonsiliasi terlebih dahulu.');
             $order->payments()->where('payment_status', 'pending')->where('payment_type', '!=', 'refund')->update(['payment_status' => 'failed', 'updated_at' => now()]);
-
-            $alreadyRefunded = (float) $order->payments->where('payment_type', 'refund')->whereIn('payment_status', ['success', 'pending'])->sum('amount');
-
-            foreach ($order->payments->where('payment_type', '!=', 'refund')->where('payment_status', 'success') as $paid) {
+            $total = 0.0;
+            $manual = $payments->where('payment_type', 'refund')->where('payment_status', 'pending')->isNotEmpty();
+            foreach ($payments->where('payment_type', '!=', 'refund')->where('payment_status', 'success') as $paid) {
+                if ($payments->where('payment_type', 'refund')->where('source_payment_id', $paid->id)->whereIn('payment_status', ['pending', 'success'])->isNotEmpty()) continue;
                 $amount = (float) $paid->amount;
-
-                // jangan merefund dua kali bila sebagian sudah pernah direfund
-                if ($alreadyRefunded > 0) {
-                    $skip = min($alreadyRefunded, $amount);
-                    $alreadyRefunded -= $skip;
-                    $amount -= $skip;
-                }
-
-                if ($amount <= 0) {
-                    continue;
-                }
-
-                [$method, $status] = $this->executeRefund($paid, $amount, $reason);
-                $manual = $manual || $method === 'manual_transfer';
-
+                if ($amount <= 0) continue;
                 $refund = Payment::create([
-                    'customer_order_id' => $order->id,
-                    'payment_type'      => 'refund',
-                    'amount'            => $amount,
-                    'payment_method'    => $paid->payment_method,
-                    'refund_method'     => $method,
-                    'payment_status'    => $status,
-                    'paid_at'           => $status === 'success' ? now() : null,
+                    'customer_order_id' => $order->id, 'source_payment_id' => $paid->id,
+                    'payment_type' => 'refund', 'amount' => $amount, 'payment_method' => $paid->payment_method,
+                    'refund_method' => 'manual_transfer', 'payment_status' => 'pending',
                 ]);
-
-                if ($status === 'success') {
-                    $paid->update(['payment_status' => 'refunded']);
-                }
-
                 $this->balance->refund($order, $refund, $amount, "Refund {$order->order_code} — {$reason}");
                 $total += $amount;
+                $manual = true;
             }
-
             if ($total > 0) {
-                $this->notify->send($order->buyer_id, 'payment', 'Refund diproses', "Refund " . Money::rp($total) . " untuk {$order->order_code} ({$reason}). "
-                    . ($manual ? 'Menunggu transfer manual admin; admin akan menghubungimu. Lihat status refund di detail pesanan.' : 'Permintaan refund diproses melalui metode yang tersedia. Lihat statusnya di detail pesanan.'), $order);
+                $this->notify->send($order->buyer_id, 'payment', 'Refund menunggu proses admin',
+                    'Refund ' . Money::rp($total) . " untuk {$order->order_code} menunggu rekening dan batas 3 hari kerja sejak tiap pembayaran berhasil.", $order);
             }
-
             return ['total' => $total, 'manual' => $manual];
         });
     }
 
-    /** @return array{0: string, 1: string} [refund_method, payment_status] */
-    private function executeRefund(Payment $paid, float $amount, string $reason): array
+    /** Penghitungan internal; bukan bukti dana sudah cair di bank/Midtrans. */
+    public function readyAt(Payment $refund): ?\Carbon\CarbonImmutable
     {
-        if (! $this->midtrans->isLive() || str_starts_with((string) $paid->midtrans_transaction_id, 'SIM-')) {
-            return ['midtrans_api', 'success']; // simulasi
-        }
-
-        $refundable = in_array($paid->payment_method, ['QRIS', 'GoPay', 'ShopeePay', 'Kartu kredit'], true);
-
-        if ($refundable && $this->midtrans->refund($paid, $amount, $reason)) {
-            return ['midtrans_api', 'success'];
-        }
-
-        return ['manual_transfer', 'pending'];
+        if ($refund->payment_type !== 'refund' || ! $refund->source_payment_id) return null;
+        $paid = $refund->sourcePayment;
+        if (! $paid || (int) $paid->customer_order_id !== (int) $refund->customer_order_id || ! $paid->paid_at
+            || ! in_array($paid->payment_status, ['success', 'refunded'], true) || $paid->payment_type === 'refund') return null;
+        return app(WithdrawalEligibilityService::class)->paymentReadyAt($paid);
     }
 
     /** Admin menyelesaikan refund manual + unggah bukti transfer. */
@@ -105,6 +66,11 @@ class RefundService
         DB::transaction(function () use ($refund, $proofUrl) {
             $refund = Payment::whereKey($refund->id)->lockForUpdate()->firstOrFail();
             Fail::unless($refund->payment_type === 'refund' && $refund->payment_status === 'pending' && $refund->refund_method === 'manual_transfer', 'Refund manual sudah berubah atau tidak valid.');
+            $source = $refund->source_payment_id ? Payment::whereKey($refund->source_payment_id)->lockForUpdate()->first() : null;
+            $refund->setRelation('sourcePayment', $source);
+            $readyAt = $this->readyAt($refund);
+            Fail::unless((bool) $readyAt, 'Waktu pembayaran sumber atau kalender kerja tidak tersedia; refund harus diperiksa admin.');
+            Fail::unless(now()->gte($readyAt), 'Refund belum dapat ditransfer; tunggu hingga ' . $readyAt->translatedFormat('d M Y H:i') . ' WIB.');
             Fail::unless((bool) $refund->refundBankAccount, 'Rekening untuk refund ini belum tersedia.');
             $refund->update(['payment_status' => 'success', 'refund_proof' => $proofUrl, 'paid_at' => now()]);
             $order = $refund->order()->with('payments')->first();

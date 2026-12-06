@@ -112,7 +112,7 @@ class Checkout extends Component
                 'artist'   => $o->artistProfile,
                 'packages' => [[
                     'label' => 'Pesanan custom', 'qty' => (int) $o->request->quantity, 'subtotal' => (float) $o->offer_price,
-                    'first' => null, 'rows' => [],
+                    'first' => $o->payment_scheme === 'dp' ? (float) $o->dp_amount : null, 'rows' => [],
                 ]],
                 'pickupAllowed' => true,
             ];

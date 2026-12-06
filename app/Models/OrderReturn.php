@@ -18,12 +18,19 @@ class OrderReturn extends Model
 {
     protected $table = 'order_return';
 
-    protected $fillable = ['customer_order_id', 'buyer_id', 'reason', 'photo_evidence', 'return_status'];
+    protected $fillable = ['customer_order_id', 'buyer_id', 'reason', 'photo_evidence', 'return_status', 'return_address', 'return_courier', 'return_tracking', 'return_sent_at', 'artist_response'];
 
     public const STATUS_LABELS = [
         'submitted' => 'Menunggu tinjauan artis', 'processing' => 'Disetujui — kirim barang kembali',
         'approved' => 'Barang diterima artis — refund diproses', 'rejected' => 'Ditolak', 'completed' => 'Selesai (dana dikembalikan)',
     ];
+
+    protected function casts(): array { return ['return_sent_at' => 'datetime']; }
+
+    public function privatePhotos(): HasMany
+    {
+        return $this->hasMany(FileUpload::class, 'source_id')->whereIn('source_table', ['return_artist_response', 'return_delivery_proof'])->orderBy('id');
+    }
 
     public function order(): BelongsTo
     {

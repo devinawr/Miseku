@@ -41,8 +41,16 @@
                             <label class="block"><span class="ms-label">Harga total (Rp)</span><input type="number" step="1000" wire:model="offer_price" class="ms-input">@error('offer_price')<p class="ms-error">{{ $message }}</p>@enderror</label>
                             <label class="block"><span class="ms-label">Estimasi pengerjaan (hari)</span><input type="number" wire:model="estimated_days" class="ms-input">@error('estimated_days')<p class="ms-error">{{ $message }}</p>@enderror</label>
                         </div>
+                        <label class="block"><span class="ms-label">Skema pembayaran <span class="text-red-600">*</span></span>
+                            <select wire:model.live="payment_scheme" class="ms-input"><option value="full">Bayar penuh</option><option value="dp">DP dan pelunasan</option></select>
+                            @error('payment_scheme')<p class="ms-error">{{ $message }}</p>@enderror
+                        </label>
+                        @if ($payment_scheme === 'dp')
+                            <label class="block"><span class="ms-label">Jumlah DP seluruh produk (Rp) <span class="text-red-600">*</span></span><input type="number" step="1" wire:model="dp_amount" class="ms-input">@error('dp_amount')<p class="ms-error">{{ $message }}</p>@enderror</label>
+                            <p class="ms-hint">DP harus lebih kecil dari harga produk. Ongkir dibayar bersama DP; sisa ditagih setelah produksi selesai dengan tenggat 14 hari.</p>
+                        @endif
                         <textarea wire:model="note" rows="3" class="ms-input" placeholder="Catatan (bahan, revisi, dll.)"></textarea>
-                        <p class="ms-hint">Harga sudah termasuk semua pcs (ongkir dihitung saat checkout). Pembeli membayar penuh di muka.</p>
+                        <p class="ms-hint">Harga sudah termasuk semua pcs; ongkir dihitung saat checkout.</p>
                         <div class="flex gap-2">
                             @if ($editing)<button type="button" wire:click="cancelEdit" class="ms-btn-ghost flex-1">Batal</button>@endif
                             <button type="submit" class="ms-btn-primary flex-1">{{ $editing ? 'Simpan perubahan' : 'Kirim penawaran' }}</button>
@@ -51,6 +59,7 @@
                 @endif
             @endif
 
+            @if (in_array($r->request_status, ['selected', 'completed'], true))<p class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">Artis sudah ditemukan. Permintaan ini ditutup untuk penawaran baru.</p>@endif
             <h2 class="ms-section-title">Penawaran ({{ $offers->count() }})</h2>
             @forelse ($offers as $of)
                 <div class="ms-card p-5" wire:key="of-{{ $of->id }}">
@@ -60,6 +69,7 @@
                         <span class="ms-chip ms-chip-muted ml-auto">{{ $of->status_label }}</span>
                     </div>
                     <p class="mt-2 text-xl font-extrabold text-ink-900"><x-rupiah :value="$of->offer_price" /> <span class="text-sm font-normal text-ink-500">· {{ $of->estimated_days }} hari</span></p>
+                    <p class="text-sm">{{ $of->payment_scheme === 'dp' ? 'DP ' . \App\Support\Money::rp($of->dp_amount) . ' + ongkir; sisa dibayar setelah produksi.' : 'Bayar penuh' }}</p>
                     @if ($of->note)<p class="mt-1 text-sm text-ink-600">{{ $of->note }}</p>@endif
                     <div class="mt-3 flex flex-wrap gap-2">
                         @if ($isOwner)

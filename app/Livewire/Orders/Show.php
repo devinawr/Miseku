@@ -32,6 +32,10 @@ class Show extends Component
 
     public array $returnPhotos = [];
 
+    public string $returnCourier = '';
+    public string $returnTracking = '';
+    public $returnPackagePhoto = null;
+
     /** Field rekening untuk masing-masing refund pending. */
     public array $refundBank = [];
     public array $refundAccountName = [];
@@ -141,6 +145,20 @@ class Show extends Component
         $this->reload();
     }
 
+    public function shipReturn(int $id): void
+    {
+        abort_unless($this->mine(), 403);
+        $this->validate(['returnCourier' => 'required|string|min:2|max:60', 'returnTracking' => 'required|string|min:4|max:100',
+            'returnPackagePhoto' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096'], [],
+            ['returnCourier' => 'jasa kurir', 'returnTracking' => 'nomor resi', 'returnPackagePhoto' => 'foto paket']);
+        $return = \App\Models\OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
+        $path = $this->returnPackagePhoto->store('order-proofs', 'local');
+        $ok = $this->attempt(fn () => app(ReturnService::class)->shipBack($return, Auth::user(), $this->returnCourier, $this->returnTracking, $path), 'Data pengiriman retur disimpan.');
+        if (! $ok && $path) \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
+        if ($ok) $this->reset('returnCourier', 'returnTracking', 'returnPackagePhoto');
+        $this->reload();
+    }
+
     public function requestReturn(): void
     {
         abort_unless($this->mine(), 403);
@@ -191,7 +209,7 @@ class Show extends Component
     {
         $o = $this->order->load([
             'buyer', 'items.product.primaryImage', 'items.batch', 'artistProfile.user', 'address', 'booth.event', 'customRequest.merchandiseType',
-            'payments' => fn ($q) => $q->with('refundBankAccount')->orderBy('id'), 'pickup', 'cancellations.requester', 'returns.photos', 'reviews.photos', 'productReviews.photos',
+            'payments' => fn ($q) => $q->with('refundBankAccount', 'sourcePayment')->orderBy('id'), 'pickup', 'cancellations.requester', 'returns.photos', 'returns.privatePhotos', 'privatePhotos', 'reviews.photos', 'productReviews.photos',
         ]);
 
         $returns = app(ReturnService::class);

@@ -12,7 +12,7 @@
 
     {{-- Breadcrumb --}}
     <nav class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-500" aria-label="Breadcrumb">
-        <a href="{{ $returnUrl }}" wire:navigate class="hover:text-brand-700">{{ $returnLabel }}</a>
+        <a href="{{ route('home') }}" wire:navigate class="hover:text-brand-700">Beranda</a>
         <x-icon name="chevron-right" class="h-3 w-3" />
         <a href="{{ route('catalog', ['fandom' => $product->character->fandom_id]) }}" wire:navigate class="hover:text-brand-700">
             {{ $product->character->fandom->fandom_name }}
@@ -147,6 +147,10 @@
             @if ($product->variants->isNotEmpty())
                 <div class="mt-5">
                     <p class="ms-label">Pilih varian</p>
+                    @foreach ($product->variants as $v)
+                        @php $tags = $v->fandoms->where('status', 'active')->pluck('fandom_name')->merge($v->characters->filter(fn ($c) => $c->status === 'active' && $c->fandom?->status === 'active')->map(fn ($c) => $c->fandom->fandom_name . ' — ' . $c->character_name))->unique(); @endphp
+                        @if ($tags->isNotEmpty()) <p class="ms-hint">{{ $v->name }}: {{ $tags->join(', ') }}</p> @endif
+                    @endforeach
                     <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
                         @foreach ($product->variants as $variant)
                             <button type="button" wire:click="selectVariant({{ $variant->id }})" wire:key="variant-{{ $variant->id }}"

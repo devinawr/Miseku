@@ -32,7 +32,16 @@
             @endphp
             <article wire:key="o-{{ $order->id }}" class="ms-card overflow-hidden">
             <a href="{{ route('orders.show', $order) }}" wire:navigate class="flex gap-4 p-4 transition hover:bg-brand-50/40">
-                <img src="{{ $first?->variant_image_url ?? $first?->product?->cover_url ?? '/img/logo-mark.png' }}" class="h-20 w-20 shrink-0 rounded-xl bg-ink-100 object-cover" alt="">
+                @if ($order->order_type === 'custom')
+                    @php $customPhoto = $order->privatePhotos->firstWhere('source_table', 'order_custom_product'); @endphp
+                    @if ($customPhoto)
+                        <img src="{{ route('orders.proof', $customPhoto) }}" class="h-20 w-20 shrink-0 rounded-xl bg-ink-100 object-cover" alt="Foto produk custom">
+                    @else
+                        <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-ink-100 p-2 text-center text-xs text-ink-500">Foto belum tersedia</div>
+                    @endif
+                @else
+                    <img src="{{ $first?->variant_image_url ?? $first?->product?->cover_url ?? '/img/logo-mark.png' }}" class="h-20 w-20 shrink-0 rounded-xl bg-ink-100 object-cover" alt="">
+                @endif
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-mono text-xs text-ink-500">{{ $order->order_code }}</span>

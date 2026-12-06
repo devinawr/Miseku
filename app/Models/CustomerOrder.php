@@ -52,6 +52,11 @@ class CustomerOrder extends Model
         ];
     }
 
+    public function privatePhotos(): HasMany
+    {
+        return $this->hasMany(FileUpload::class, 'source_id')->whereIn('source_table', ['order_shipping_proof', 'order_custom_product'])->orderBy('id');
+    }
+
     /** Tautan resmi kurir; nomor resi tidak dikirim otomatis ke pihak ketiga. */
     public function getTrackingUrlAttribute(): ?string
     {

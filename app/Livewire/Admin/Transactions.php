@@ -6,7 +6,6 @@ use App\Livewire\Concerns\RunsActions;
 use App\Models\CustomerOrder;
 use App\Models\Payment;
 use App\Services\RefundService;
-use App\Services\OrderService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -45,12 +44,6 @@ class Transactions extends Component
         $this->resetPage();
     }
 
-    public function markDelivered(int $id): void
-    {
-        abort_unless(Auth::user()->isAdmin(), 403);
-        $this->attempt(fn () => app(OrderService::class)->markDelivered(CustomerOrder::findOrFail($id)), 'Kedatangan tercatat.');
-    }
-
     public function toggleAutoHold(int $id): void
     {
         abort_unless(Auth::user()->isAdmin(), 403);
@@ -85,7 +78,7 @@ class Transactions extends Component
                 ->when($this->q, fn ($w) => $w->where('midtrans_order_id', 'like', "%{$this->q}%"))
                 ->latest('created_at')->latest('id')->paginate(20);
         } else {
-            $data['refunds'] = Payment::with('order.buyer', 'order.artistProfile', 'refundBankAccount')->where('payment_type', 'refund')
+            $data['refunds'] = Payment::with('order.buyer', 'order.artistProfile', 'refundBankAccount', 'sourcePayment')->where('payment_type', 'refund')
                 ->orderByRaw("payment_status = 'pending' DESC")->latest('created_at')->latest('id')->paginate(20);
         }
 

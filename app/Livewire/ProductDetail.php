@@ -12,8 +12,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
-use App\Support\ProductReturnLink;
 use Livewire\Component;
 
 /**
@@ -30,11 +28,6 @@ class ProductDetail extends Component
 {
     public Product $product;
 
-    #[Locked]
-    public string $returnUrl = '/';
-    #[Locked]
-    public string $returnLabel = 'Beranda';
-
     public int $quantity = 1;
     public ?int $variantId = null;
 
@@ -44,11 +37,10 @@ class ProductDetail extends Component
     public function mount(Product $product): void
     {
         abort_unless($product->isPubliclyVisible(), 404);
-        [$this->returnUrl, $this->returnLabel] = ProductReturnLink::resolve(request()->query('from'));
 
         $this->product = $product->load([
             'images',
-            'variants',
+            'variants.fandoms', 'variants.characters.fandom',
             'openBatch',
             'artistProfile.user',
             'character.fandom',

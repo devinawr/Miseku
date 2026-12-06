@@ -34,6 +34,9 @@ class Show extends Component
 
     public $estimated_days = 14;
 
+    public string $payment_scheme = 'full';
+    public $dp_amount = null;
+
     public string $note = '';
 
     /** true = form sedang dipakai untuk mengubah penawaran yang masih menunggu jawaban */
@@ -71,11 +74,13 @@ class Show extends Component
             'offer_price'    => 'required|numeric|min:10000',
             'estimated_days' => 'required|integer|min:1|max:180',
             'note'           => 'nullable|string|max:1000',
+            'payment_scheme' => 'required|in:full,dp',
+            'dp_amount' => $this->payment_scheme === 'dp' ? 'required|integer|min:1|lt:offer_price' : 'nullable',
         ], [], ['offer_price' => 'harga', 'estimated_days' => 'estimasi hari']);
 
         $wasEditing = $this->editing;
-        $ok = $this->attempt(function () use ($profile) {
-            $r = $this->customRequest->fresh();
+        $ok = $this->attempt(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($profile) {
+            $r = \App\Models\CustomRequest::whereKey($this->customRequest->id)->lockForUpdate()->firstOrFail();
             Fail::unless(in_array($r->request_status, ['open', 'offered'], true), 'Permintaan ini sudah tidak menerima penawaran.');
             Fail::unless($r->buyer_id !== Auth::id(), 'Tidak bisa menawar permintaanmu sendiri.');
 
@@ -83,7 +88,7 @@ class Show extends Component
             Fail::unless($existing?->offer_status !== 'rejected', 'Penawaranmu sudah ditolak pembeli, jadi tidak bisa menawar lagi untuk permintaan ini.');
             Fail::unless($existing?->offer_status !== 'selected', 'Penawaranmu sudah dipilih pembeli.');
 
-            $data = ['offer_price' => $this->offer_price, 'estimated_days' => $this->estimated_days, 'note' => $this->note ?: null, 'offer_status' => 'pending'];
+            $data = ['offer_price' => $this->offer_price, 'estimated_days' => $this->estimated_days, 'note' => $this->note ?: null, 'offer_status' => 'pending', 'payment_scheme' => $this->payment_scheme, 'dp_amount' => $this->payment_scheme === 'dp' ? $this->dp_amount : null];
             $isUpdate = $existing?->offer_status === 'pending';
             $old = $existing ? (float) $existing->offer_price : null;
 
@@ -97,7 +102,7 @@ class Show extends Component
                     "{$profile->shop_name} mengubah penawaran \"{$r->design_character}\"" . ($old !== (float) $this->offer_price ? ' dari ' . Money::rp($old) : '') . " menjadi {$price} (estimasi {$this->estimated_days} hari).")
                 : app(NotificationService::class)->send($r->buyer_id, 'custom', 'Penawaran custom baru',
                     "{$profile->shop_name} menawar \"{$r->design_character}\" seharga {$price} (estimasi {$this->estimated_days} hari).");
-        }, $wasEditing ? 'Penawaran diperbarui, pembeli sudah dikabari.' : 'Penawaran terkirim ke pembeli.');
+        }), $wasEditing ? 'Penawaran diperbarui, pembeli sudah dikabari.' : 'Penawaran terkirim ke pembeli.');
 
         if ($ok !== false) {
             $this->editing = false;
@@ -115,6 +120,8 @@ class Show extends Component
         }
         $this->offer_price = (int) $offer->offer_price;
         $this->estimated_days = $offer->estimated_days;
+        $this->payment_scheme = $offer->payment_scheme ?: 'full';
+        $this->dp_amount = $offer->dp_amount;
         $this->note = (string) $offer->note;
         $this->editing = true;
     }
@@ -128,21 +135,31 @@ class Show extends Component
 
     public function withdrawOffer(int $id): void
     {
-        $offer = CustomOffer::where('artist_profile_id', Auth::user()->artistProfile?->id)->where('offer_status', 'pending')->findOrFail($id);
-        $offer->update(['offer_status' => 'cancelled']);
-        $this->editing = false;
-        $this->syncStatus();
-        $this->dispatch('toast', message: 'Penawaran ditarik.');
+        $profile = Auth::user()->artistProfile;
+        abort_unless($profile && Auth::user()->isArtist(), 403);
+        $ok = $this->attempt(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($id, $profile) {
+            $request = CustomRequest::whereKey($this->customRequest->id)->lockForUpdate()->firstOrFail();
+            Fail::unless(in_array($request->request_status, ['open', 'offered'], true), 'Permintaan tidak lagi menerima perubahan.');
+            $offer = $request->offers()->where('artist_profile_id', $profile->id)->where('offer_status', 'pending')->lockForUpdate()->findOrFail($id);
+            $offer->update(['offer_status' => 'cancelled']);
+            $request->update(['request_status' => $request->offers()->where('offer_status', 'pending')->exists() ? 'offered' : 'open']);
+        }), 'Penawaran ditarik.');
+        if ($ok) $this->editing = false;
+        $this->customRequest->refresh();
     }
 
     public function rejectOffer(int $id): void
     {
         abort_unless($this->customRequest->buyer_id === Auth::id(), 403);
-        $offer = $this->customRequest->offers()->where('offer_status', 'pending')->with('artistProfile')->findOrFail($id);
-        $offer->update(['offer_status' => 'rejected']);
-        app(NotificationService::class)->send($offer->artistProfile->user_id, 'custom', 'Penawaran custom ditolak', "Pembeli menolak penawaranmu untuk \"{$this->customRequest->design_character}\".", null, false);
-        $this->syncStatus();
-        $this->dispatch('toast', message: 'Penawaran ditolak.');
+        $this->attempt(fn () => \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $request = CustomRequest::whereKey($this->customRequest->id)->lockForUpdate()->firstOrFail();
+            Fail::unless(in_array($request->request_status, ['open', 'offered'], true), 'Permintaan sudah ditutup.');
+            $offer = $request->offers()->where('offer_status', 'pending')->with('artistProfile')->lockForUpdate()->findOrFail($id);
+            $offer->update(['offer_status' => 'rejected']);
+            $request->update(['request_status' => $request->offers()->where('offer_status', 'pending')->exists() ? 'offered' : 'open']);
+            app(NotificationService::class)->send($offer->artistProfile->user_id, 'custom', 'Penawaran custom ditolak', "Pembeli menolak penawaranmu untuk \"{$request->design_character}\".", null, false);
+        }), 'Penawaran ditolak.');
+        $this->customRequest->refresh();
     }
 
     public function choose(int $id): void
@@ -155,22 +172,13 @@ class Show extends Component
     public function cancelRequest(): void
     {
         abort_unless($this->customRequest->buyer_id === Auth::id(), 403);
-        $r = $this->customRequest;
-        if (! in_array($r->request_status, ['open', 'offered'], true)) {
-            return;
-        }
-        $r->offers()->where('offer_status', 'pending')->update(['offer_status' => 'cancelled', 'updated_at' => now()]);
-        $r->update(['request_status' => 'cancelled']);
-        $this->dispatch('toast', message: 'Permintaan custom dibatalkan.');
-    }
-
-    private function syncStatus(): void
-    {
-        $r = $this->customRequest->fresh();
-        if (in_array($r->request_status, ['open', 'offered'], true)) {
-            $r->update(['request_status' => $r->offers()->where('offer_status', 'pending')->exists() ? 'offered' : 'open']);
-        }
-        $this->customRequest = $r;
+        $this->attempt(fn () => \Illuminate\Support\Facades\DB::transaction(function () {
+            $r = CustomRequest::whereKey($this->customRequest->id)->lockForUpdate()->firstOrFail();
+            Fail::unless(in_array($r->request_status, ['open', 'offered'], true), 'Permintaan sudah ditutup.');
+            $r->offers()->where('offer_status', 'pending')->update(['offer_status' => 'cancelled', 'updated_at' => now()]);
+            $r->update(['request_status' => 'cancelled']);
+        }), 'Permintaan custom dibatalkan.');
+        $this->customRequest->refresh();
     }
 
     public function render()

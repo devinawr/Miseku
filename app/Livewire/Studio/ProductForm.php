@@ -79,7 +79,7 @@ class ProductForm extends Component
 
     public function addVariant(): void
     {
-        if (count($this->variants) < 20) $this->variants[] = ['id' => null, 'name' => '', 'stock' => '0', 'original_stock' => null, 'image_url' => null];
+        if (count($this->variants) < 20) $this->variants[] = ['id' => null, 'name' => '', 'stock' => '0', 'original_stock' => null, 'image_url' => null, 'fandom_ids' => [], 'character_ids' => []];
     }
 
     public function removeVariant(int $index): void
@@ -121,7 +121,7 @@ class ProductForm extends Component
                 404
             );
 
-            $product->load(['character', 'images', 'openBatch', 'variants']);
+            $product->load(['character', 'images', 'openBatch', 'variants.fandoms', 'variants.characters']);
             $this->product = $product;
 
             $this->fill([
@@ -142,6 +142,8 @@ class ProductForm extends Component
             $this->variants = $product->variants->map(fn ($v) => [
                 'id' => $v->id, 'name' => $v->name, 'stock' => (string) $v->stock,
                 'original_stock' => $v->stock, 'image_url' => $v->image_url,
+                'fandom_ids' => $v->fandoms->pluck('id')->map(fn ($id) => (string) $id)->all(),
+                'character_ids' => $v->characters->pluck('id')->map(fn ($id) => (string) $id)->all(),
             ])->all();
 
             $batch = $product->batches()->where('batch_status', 'open')->latest('id')->first();
@@ -207,6 +209,13 @@ class ProductForm extends Component
             ->where('fandom_id', $this->fandom_id)
             ->orderBy('character_name')
             ->get(['id', 'character_name', 'status']);
+    }
+
+    #[Computed]
+    public function variantCharacters()
+    {
+        return FandomCharacter::active()->whereHas('fandom', fn ($q) => $q->where('status', 'active'))
+            ->with('fandom')->orderBy('character_name')->get();
     }
 
     #[Computed]
@@ -372,6 +381,10 @@ class ProductForm extends Component
             'variants' => ['array', 'max:20'],
             'variants.*.name' => ['required', 'string', 'min:1', 'max:100', 'distinct'],
             'variants.*.stock' => ['required', 'integer', 'min:0', 'max:99999'],
+            'variants.*.fandom_ids' => ['array', 'max:30'],
+            'variants.*.fandom_ids.*' => ['integer', Rule::exists('fandom', 'id')->where('status', 'active')],
+            'variants.*.character_ids' => ['array', 'max:30'],
+            'variants.*.character_ids.*' => ['integer', Rule::exists('fandom_character', 'id')->where('status', 'active')->where(fn ($query) => $query->whereIn('fandom_id', Fandom::where('status', 'active')->select('id')))],
             'variantPhotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
@@ -506,6 +519,8 @@ class ProductForm extends Component
             if (isset($this->variantPhotos[$i])) $url = '/uploads/'.$this->variantPhotos[$i]->store('products/variants', 'uploads');
             Fail::unless((bool) $url, 'Foto varian wajib diunggah.');
             $variant->fill(['name' => trim($row['name']), 'stock' => $stock, 'image_url' => $url, 'is_active' => true])->save();
+            $variant->fandoms()->sync(array_unique(array_map('intval', $row['fandom_ids'] ?? [])));
+            $variant->characters()->sync(array_unique(array_map('intval', $row['character_ids'] ?? [])));
             $kept[] = $variant->id; $total += $stock;
         }
         if ($existing->isNotEmpty()) ProductVariant::whereIn('id', $existing->keys()->diff($kept))->update(['is_active' => false]);

@@ -129,16 +129,19 @@ class OrderService
         });
     }
 
-    /** Checkout pesanan custom (BPMN 4 → call activity checkout). Selalu full payment. */
+    /** Checkout custom dengan skema pembayaran yang dipilih artis di penawaran. */
     public function checkoutCustom(User $buyer, CustomOffer $offer, array $ship, ?int $addressId): CustomerOrder
     {
         return DB::transaction(function () use ($buyer, $offer, $ship, $addressId) {
-            $offer = CustomOffer::whereKey($offer->id)->lockForUpdate()->with(['request', 'artistProfile'])->firstOrFail();
-            $request = $offer->request;
+            $request = \App\Models\CustomRequest::whereKey($offer->custom_request_id)->lockForUpdate()->firstOrFail();
+            $offer = CustomOffer::whereKey($offer->id)->where('custom_request_id', $request->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
 
             Fail::unless($request->buyer_id === $buyer->id, 'Permintaan custom ini bukan milikmu.');
             Fail::unless(in_array($request->request_status, ['open', 'offered'], true), 'Permintaan ini sudah diproses.');
             Fail::unless($offer->offer_status === 'pending', 'Penawaran ini sudah tidak berlaku.');
+            $scheme = $offer->payment_scheme ?: 'full';
+            Fail::unless(in_array($scheme, ['full', 'dp'], true), 'Skema pembayaran tidak valid.');
+            Fail::unless($scheme !== 'dp' || ((float) $offer->dp_amount > 0 && (float) $offer->dp_amount < (float) $offer->offer_price), 'Nominal DP tidak valid.');
 
             $address = $addressId ? $buyer->addresses()->find($addressId) : null;
             $shipInfo = $this->resolveShipping($offer->artistProfile, $ship, $address, collect(), (int) $request->quantity);
@@ -160,14 +163,14 @@ class OrderService
                 'custom_request_id' => $request->id,
                 'order_type'        => 'custom',
                 'shipping_method'   => $shipInfo['method'],
-                'payment_scheme'    => 'full',
+                'payment_scheme'    => $scheme,
                 'product_subtotal'  => (float) $offer->offer_price,
                 'shipping_cost'     => $cost,
                 'total_amount'      => (float) $offer->offer_price + $cost,
                 'courier'           => $shipInfo['label'],
             ]);
 
-            $this->payments->createInvoice($order, 'full', (float) $order->total_amount);
+            $this->payments->createInvoice($order, $scheme === 'dp' ? 'dp' : 'full', $scheme === 'dp' ? (float) $offer->dp_amount + $cost : (float) $order->total_amount);
 
             // Penawaran lain dikabari
             $request->offers()->where('offer_status', 'cancelled')->with('artistProfile')->get()->each(fn ($o) => $this->notify->send(
@@ -370,13 +373,18 @@ class OrderService
     }
 
     /** Artis menandai produksi selesai → DP: tagihan pelunasan terbit; full: tenggat kirim mulai. */
-    public function completeProduction(CustomerOrder $order): void
+    public function completeProduction(CustomerOrder $order, ?string $customPhoto = null): void
     {
-        DB::transaction(function () use ($order) {
-            $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->with(['payments', 'items.batch'])->firstOrFail();
+        DB::transaction(function () use ($order, $customPhoto) {
+            $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->with(['payments', 'items.batch', 'artistProfile'])->firstOrFail();
             Fail::unless(! app(CustomDelayService::class)->isPending($order), 'Custom terlambat: tunggu keputusan pembeli.');
             Fail::unless(in_array($order->order_type, ['pre_order', 'custom'], true), 'Pesanan ready stock tidak melalui produksi.');
             Fail::unless(in_array($order->order_status, ['awaiting_production', 'in_production'], true), 'Pesanan belum dalam tahap produksi.');
+            if ($order->order_type === 'custom') {
+                Fail::unless($order->artistProfile->user_id === \Illuminate\Support\Facades\Auth::id(), 'Bukan pesanan tokomu.');
+                Fail::unless($customPhoto && str_starts_with($customPhoto, 'order-proofs/') && \Illuminate\Support\Facades\Storage::disk('local')->exists($customPhoto), 'Foto produk custom wajib diunggah.');
+                \App\Models\FileUpload::create(['url' => $customPhoto, 'source_table' => 'order_custom_product', 'source_id' => $order->id, 'uploaded_by' => \Illuminate\Support\Facades\Auth::id(), 'sort_order' => 1]);
+            }
 
             if ($order->isDp() && ! $order->isFullyPaid()) {
                 $rest = (float) $order->total_amount - $order->paidAmount();
@@ -413,14 +421,18 @@ class OrderService
         };
     }
 
-    public function ship(CustomerOrder $order, string $courier, string $tracking): void
+    public function ship(CustomerOrder $order, string $courier, string $tracking, string $photo): void
     {
-        DB::transaction(function () use ($order, $courier, $tracking) {
-            $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+        DB::transaction(function () use ($order, $courier, $tracking, $photo) {
+            $order = CustomerOrder::whereKey($order->id)->lockForUpdate()->with('artistProfile')->firstOrFail();
+            Fail::unless($order->artistProfile->user_id === \Illuminate\Support\Facades\Auth::id(), 'Bukan pesanan tokomu.');
+            Fail::unless(str_starts_with($photo, 'order-proofs/') && \Illuminate\Support\Facades\Storage::disk('local')->exists($photo), 'Foto paket wajib diunggah.');
+            Fail::unless(mb_strlen(trim($courier)) >= 2 && mb_strlen(trim($courier)) <= 40 && mb_strlen(trim($tracking)) >= 4 && mb_strlen(trim($tracking)) <= 60, 'Kurir dan nomor resi wajib diisi.');
             Fail::unless($order->isCourier(), 'Pesanan ini diambil di booth, bukan dikirim kurir.');
             Fail::unless($this->isReadyToShip($order), 'Pesanan belum siap dikirim (belum lunas / produksi belum selesai).');
             Fail::unless(! $order->shipping_deadline || now()->lt($order->shipping_deadline), 'Tenggat kirim telah lewat; tunggu proses sistem.');
-            $order->update(['order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40), 'tracking_number' => mb_substr($tracking, 0, 60)]);
+            \App\Models\FileUpload::create(['url' => $photo, 'source_table' => 'order_shipping_proof', 'source_id' => $order->id, 'uploaded_by' => \Illuminate\Support\Facades\Auth::id(), 'sort_order' => 1]);
+            $order->update(['order_status' => 'shipped', 'courier' => mb_substr($courier, 0, 40), 'tracking_number' => mb_substr($tracking, 0, 60), 'shipped_at' => now()]);
             $this->notify->send($order->buyer_id, 'order', 'Pesanan dikirim', "Pesanan {$order->order_code} dikirim lewat {$order->courier}, resi {$order->tracking_number}. Konfirmasi setelah barang diterima.", $order);
         });
     }

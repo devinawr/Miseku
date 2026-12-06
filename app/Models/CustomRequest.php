@@ -23,7 +23,7 @@ class CustomRequest extends Model
     }
 
     public const STATUS_LABELS = [
-        'open' => 'Menunggu penawaran', 'offered' => 'Ada penawaran', 'selected' => 'Penawaran dipilih',
+        'open' => 'Menunggu penawaran', 'offered' => 'Ada penawaran', 'selected' => 'Artis sudah ditemukan — penawaran ditutup',
         'completed' => 'Selesai', 'cancelled' => 'Dibatalkan',
     ];
 

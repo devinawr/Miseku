@@ -11,20 +11,6 @@
         </div>
 
         <aside class="space-y-5 lg:col-span-4">
-            <section class="ms-card space-y-2 p-5" x-data="{ open: false }">
-                <button type="button" @click="open = !open" class="ms-link text-sm">Lihat perhitungan rating pembeli</button>
-                <div x-show="open" x-cloak class="space-y-1 text-sm text-ink-700">
-                    @if ($buyerRatingBreakdown['count'])
-                        <p>Rata-rata ulasan artis: {{ number_format($buyerRatingBreakdown['average'], 2) }} dari {{ $buyerRatingBreakdown['count'] }} ulasan.</p>
-                        <p>Penalti batal sukarela: {{ $buyerRatingBreakdown['penalty']['voluntary'] }} × {{ $buyerRatingBreakdown['setting']->penalty_voluntary }}.</p>
-                        <p>Penalti tidak melunasi: {{ $buyerRatingBreakdown['penalty']['timeout'] }} × {{ $buyerRatingBreakdown['setting']->penalty_settlement_timeout }}.</p>
-                        <p>Total penalti: {{ number_format($buyerRatingBreakdown['penalty']['total'], 2) }}. Rating tercatat: {{ number_format((float) $o->buyer->rating_as_buyer, 2) }}.</p>
-                        <p class="ms-hint">Penalti ditampilkan berdasarkan pengaturan saat ini. Rating tercatat dapat berbeda jika belum dihitung ulang.</p>
-                    @else
-                        <p>Belum ada ulasan untuk pembeli; rating ditampilkan 0.</p>
-                    @endif
-                </div>
-            </section>
             <section class="ms-card space-y-3 p-5">
                 <h3 class="font-extrabold text-ink-900">Proses pesanan</h3>
 
@@ -57,7 +43,12 @@
                         <button type="button" wire:click="production('in_production')" class="ms-btn-soft w-full">Mulai produksi</button>
                     @endif
                     @if (in_array($o->order_status, ['awaiting_production', 'in_production'], true))
-                        <button type="button" wire:click="completeProduction" wire:confirm="Tandai produksi selesai?{{ $o->isDp() ? ' Tagihan pelunasan akan dikirim ke pembeli.' : '' }}" class="ms-btn-primary w-full">Produksi selesai</button>
+                        @if ($o->order_type === 'custom')
+                            <label class="ms-label">Foto produk custom selesai <span class="text-red-600">*</span></label>
+                            <input type="file" wire:model="customProductPhoto" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                            @error('customProductPhoto')<p class="ms-error">{{ $message }}</p>@enderror
+                        @endif
+                        <button type="button" wire:loading.attr="disabled" wire:target="customProductPhoto,completeProduction" wire:click="completeProduction" wire:confirm="Tandai produksi selesai?{{ $o->isDp() ? ' Tagihan pelunasan akan dikirim ke pembeli.' : '' }}" class="ms-btn-primary w-full">Produksi selesai</button>
                     @endif
                     @if ($o->order_status === 'awaiting_settlement')
                         <p class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Menunggu pelunasan pembeli (≤ {{ $o->settlement_deadline?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }}). Lewat tenggat → gagal & DP jadi milikmu.</p>
@@ -74,7 +65,10 @@
                             @error('courier')<p class="ms-error">{{ $message }}</p>@enderror
                             <input type="text" wire:model="tracking" class="ms-input" placeholder="Nomor resi">
                             @error('tracking')<p class="ms-error">{{ $message }}</p>@enderror
-                            <button type="button" wire:click="ship" class="ms-btn-primary w-full"><x-icon name="truck" class="h-5 w-5" /> Simpan resi & kirim</button>
+                            <label class="ms-label">Foto paket siap dikirim <span class="text-red-600">*</span></label>
+                            <input type="file" wire:model="shippingPhoto" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                            @error('shippingPhoto')<p class="ms-error">{{ $message }}</p>@enderror
+                            <button type="button" wire:loading.attr="disabled" wire:target="shippingPhoto,ship" wire:click="ship" class="ms-btn-primary w-full"><x-icon name="truck" class="h-5 w-5" /> Simpan resi & kirim</button>
                             @if ($o->shipping_deadline)<p class="ms-hint">Batas kirim {{ $o->shipping_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB' }} — lewat → batal otomatis + penalti rating.</p>@endif
                         </div>
                     @else
@@ -115,17 +109,32 @@
                     <label class="ms-label">Catatan <span class="text-red-600" aria-label="wajib jika menolak">*</span> jika menolak (opsional jika menerima)</label>
                     <textarea wire:model="note" rows="2" class="ms-input" placeholder="Catatan untuk pembeli"></textarea>
                     @error('note')<p class="ms-error">{{ $message }}</p>@enderror
+                    <label class="ms-label">Foto tanggapan (opsional)</label>
+                    <input type="file" wire:model="returnArtistPhoto" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                    @error('returnArtistPhoto')<p class="ms-error">{{ $message }}</p>@enderror
                     @if ($activeReturn->return_status === 'submitted')
+                        <label class="ms-label">Alamat tujuan retur <span class="text-red-600">*</span> jika menyetujui</label>
+                        <textarea wire:model="returnAddress" rows="3" class="ms-input" placeholder="Nama penerima, nomor HP, dan alamat lengkap"></textarea>
+                        @error('returnAddress')<p class="ms-error">{{ $message }}</p>@enderror
                         <div class="flex gap-2">
                             <button type="button" wire:click="reviewReturn({{ $activeReturn->id }}, false)" class="ms-btn-ghost flex-1">Tolak</button>
                             <button type="button" wire:click="reviewReturn({{ $activeReturn->id }}, true)" class="ms-btn-primary flex-1">Setujui retur</button>
                         </div>
                     @else
+                        @if (! $activeReturn->return_sent_at)
+                            <label class="ms-label">Alamat tujuan retur</label><textarea wire:model="returnAddress" class="ms-input" placeholder="Nama penerima, nomor HP, dan alamat lengkap"></textarea>
+                            @error('returnAddress')<p class="ms-error">{{ $message }}</p>@enderror
+                            <button type="button" wire:click="updateReturnAddress({{ $activeReturn->id }})" class="ms-btn-soft w-full">Simpan alamat retur</button>
+                            <p class="ms-hint">Menunggu pembeli mengisi kurir, resi, dan foto paket.</p>
+                        @else
+                            <p class="text-sm">Kurir: <b>{{ $activeReturn->return_courier }}</b> · Resi: <b>{{ $activeReturn->return_tracking }}</b></p>
+                            @foreach ($activeReturn->privatePhotos as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link text-sm">Lihat foto bukti</a>@endforeach
                         <p class="ms-hint">Setelah barang retur sampai, periksa lalu putuskan. Sesuai → refund penuh ke pembeli (dipotong dari saldo tersediamu).</p>
                         <div class="flex gap-2">
                             <button type="button" wire:click="inspectReturn({{ $activeReturn->id }}, false)" class="ms-btn-ghost flex-1">Tidak sesuai</button>
                             <button type="button" wire:click="inspectReturn({{ $activeReturn->id }}, true)" wire:confirm="Barang diterima & sesuai? Refund akan diproses." class="ms-btn-danger flex-1">Diterima, refund</button>
                         </div>
+                        @endif
                     @endif
                 </section>
             @endif

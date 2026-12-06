@@ -62,6 +62,8 @@
                 @foreach ($o->payments->where('payment_type', 'refund')->where('payment_status', 'pending')->where('refund_method', 'manual_transfer') as $refund)
                     <section class="ms-card space-y-2 p-5" wire:key="refund-bank-{{ $refund->id }}">
                         <h3 class="font-extrabold text-ink-900">Rekening refund <x-rupiah :value="$refund->amount" /></h3>
+                        @php $readyAt = app(\App\Services\RefundService::class)->readyAt($refund); @endphp
+                        <p class="ms-hint">{{ $readyAt ? (now()->gte($readyAt) ? 'Batas 3 hari kerja terpenuhi; refund menunggu admin.' : 'Refund menunggu sampai ' . $readyAt->translatedFormat('d M Y H:i') . ' WIB.') : 'Waktu pembayaran sedang diperiksa admin.' }}</p>
                         @if ($refund->refundBankAccount)
                             <p class="ms-hint">Rekening {{ $refund->refundBankAccount->bank_name }} {{ $refund->refundBankAccount->account_number }} atas nama {{ $refund->refundBankAccount->account_name }} sudah dikirim. Refund masih diproses manual.</p>
                         @else
@@ -113,7 +115,24 @@
                             @if (! $activeReturn && ! $returnProblem)<button type="button" class="ms-link text-sm" @click="open = !open" x-text="open ? 'Tutup' : 'Ajukan'"></button>@endif
                         </div>
                         @if ($activeReturn)
-                            <p class="text-sm text-ink-600">Status retur: <b>{{ $activeReturn->status_label }}</b>@if ($activeReturn->return_status === 'processing') — kirim barang kembali ke artis & kabari resinya lewat chat.@endif</p>
+                            <p class="text-sm text-ink-600">Status retur: <b>{{ $activeReturn->status_label }}</b></p>
+                            @if ($activeReturn->artist_response)<p class="text-sm">Tanggapan artis: {{ $activeReturn->artist_response }}</p>@endif
+                            @foreach ($activeReturn->privatePhotos as $ph)<a href="{{ route('orders.proof', $ph) }}" target="_blank" class="ms-link text-sm">Lihat foto bukti</a>@endforeach
+                            @if ($activeReturn->return_status === 'processing')
+                                @if ($activeReturn->return_address)<p class="whitespace-pre-line text-sm"><b>Alamat retur:</b> {{ $activeReturn->return_address }}</p>
+                                    @if (! $activeReturn->return_sent_at)
+                                        <label class="ms-label">Jasa kurir <span class="text-red-600">*</span></label><input wire:model="returnCourier" class="ms-input" placeholder="Contoh JNE">
+                                        @error('returnCourier')<p class="ms-error">{{ $message }}</p>@enderror
+                                        <label class="ms-label">Nomor resi <span class="text-red-600">*</span></label><input wire:model="returnTracking" class="ms-input">
+                                        @error('returnTracking')<p class="ms-error">{{ $message }}</p>@enderror
+                                        <label class="ms-label">Foto paket retur <span class="text-red-600">*</span></label><input type="file" wire:model="returnPackagePhoto" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                                        @error('returnPackagePhoto')<p class="ms-error">{{ $message }}</p>@enderror
+                                        <button type="button" wire:click="shipReturn({{ $activeReturn->id }})" wire:loading.attr="disabled" class="ms-btn-primary w-full">Kirim data pengiriman</button>
+                                    @else
+                                        <p class="text-sm">Kurir: <b>{{ $activeReturn->return_courier }}</b> · Resi: <b>{{ $activeReturn->return_tracking }}</b>. Menunggu penerimaan artis.</p>
+                                    @endif
+                                @else <p class="ms-hint">Menunggu artis mengisi alamat retur.</p> @endif
+                            @endif
                         @elseif ($returnProblem)
                             <p class="ms-hint">{{ $returnProblem }}</p>
                         @else
