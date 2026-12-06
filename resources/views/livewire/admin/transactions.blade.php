@@ -63,17 +63,15 @@
                             @if ($r->payment_status === 'pending' && $r->refund_method === 'manual_transfer')
                                 @if ($r->refundBankAccount)
                                     <p class="text-xs text-ink-700">Rekening yang diberikan pembeli: <b>{{ $r->refundBankAccount->bank_name }} · {{ $r->refundBankAccount->account_number }} · a.n. {{ $r->refundBankAccount->account_name }}</b>. Verifikasi sebelum transfer.</p>
-                                @elseif ($r->order?->buyer?->refund_bank_name && $r->order?->buyer?->refund_account_name && $r->order?->buyer?->refund_account_number)
-                                    <p class="text-xs text-ink-700">Rekening profil pembeli: <b>{{ $r->order->buyer->refund_bank_name }} · {{ $r->order->buyer->refund_account_number }} · a.n. {{ $r->order->buyer->refund_account_name }}</b>. Verifikasi sebelum transfer.</p>
                                 @else
-                                    <p class="text-xs text-amber-700">Pembeli belum mengisi rekening refund di profil.</p>
+                                    <p class="text-xs text-amber-700">Pembeli belum mengisi rekening untuk refund ini.</p>
                                 @endif
                             @endif
                             @if ($r->refund_proof)<a href="{{ $r->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer</a>@endif
                         </div>
                         @if ($r->payment_status === 'pending')
                             <div class="flex flex-wrap items-center gap-2">
-                                @if ($r->refund_method === 'manual_transfer' && ! $r->refundBankAccount && ! ($r->order?->buyer?->refund_bank_name && $r->order?->buyer?->refund_account_name && $r->order?->buyer?->refund_account_number))
+                                @if ($r->refund_method === 'manual_transfer' && ! $r->refundBankAccount)
                                     <a href="{{ route('chat', ['with' => $r->order->buyer_id, 'pesanan' => $r->customer_order_id]) }}" wire:navigate class="ms-btn-ghost !py-1.5 text-xs">Minta rekening pembeli</a>
                                 @endif
                                 <input type="file" wire:model="proof.{{ $r->id }}" accept="image/*" class="w-48 text-xs">

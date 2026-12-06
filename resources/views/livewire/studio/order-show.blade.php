@@ -11,6 +11,20 @@
         </div>
 
         <aside class="space-y-5 lg:col-span-4">
+            <section class="ms-card space-y-2 p-5" x-data="{ open: false }">
+                <button type="button" @click="open = !open" class="ms-link text-sm">Lihat perhitungan rating pembeli</button>
+                <div x-show="open" x-cloak class="space-y-1 text-sm text-ink-700">
+                    @if ($buyerRatingBreakdown['count'])
+                        <p>Rata-rata ulasan artis: {{ number_format($buyerRatingBreakdown['average'], 2) }} dari {{ $buyerRatingBreakdown['count'] }} ulasan.</p>
+                        <p>Penalti batal sukarela: {{ $buyerRatingBreakdown['penalty']['voluntary'] }} × {{ $buyerRatingBreakdown['setting']->penalty_voluntary }}.</p>
+                        <p>Penalti tidak melunasi: {{ $buyerRatingBreakdown['penalty']['timeout'] }} × {{ $buyerRatingBreakdown['setting']->penalty_settlement_timeout }}.</p>
+                        <p>Total penalti: {{ number_format($buyerRatingBreakdown['penalty']['total'], 2) }}. Rating tercatat: {{ number_format((float) $o->buyer->rating_as_buyer, 2) }}.</p>
+                        <p class="ms-hint">Penalti ditampilkan berdasarkan pengaturan saat ini. Rating tercatat dapat berbeda jika belum dihitung ulang.</p>
+                    @else
+                        <p>Belum ada ulasan untuk pembeli; rating ditampilkan 0.</p>
+                    @endif
+                </div>
+            </section>
             <section class="ms-card space-y-3 p-5">
                 <h3 class="font-extrabold text-ink-900">Proses pesanan</h3>
 
@@ -98,6 +112,7 @@
                     <h3 class="font-extrabold text-red-700">Retur — {{ $activeReturn->status_label }}</h3>
                     <p class="text-sm text-ink-700">"{{ $activeReturn->reason }}"</p>
                     <div class="flex flex-wrap gap-2">@foreach ($activeReturn->photos as $ph)<a href="{{ $ph->url }}" target="_blank"><img src="{{ $ph->url }}" class="h-16 w-16 rounded-lg object-cover" alt=""></a>@endforeach</div>
+                    <label class="ms-label">Catatan <span class="text-red-600" aria-label="wajib jika menolak">*</span> jika menolak (opsional jika menerima)</label>
                     <textarea wire:model="note" rows="2" class="ms-input" placeholder="Catatan untuk pembeli"></textarea>
                     @error('note')<p class="ms-error">{{ $message }}</p>@enderror
                     @if ($activeReturn->return_status === 'submitted')
@@ -129,15 +144,9 @@
                     <button type="button" wire:click="reviewBuyer" wire:loading.attr="disabled" wire:target="buyerPhotos,reviewBuyer" class="ms-btn-primary w-full">Kirim ulasan</button>
                 </section>
             @endif
-            @if ($myReview || $buyerReview)
+            @if ($myReview)
                 <section class="ms-card space-y-2 p-5 text-sm">
                     <h3 class="font-extrabold text-ink-900">Ulasan</h3>
-                    @if ($buyerReview)
-                        <div><p><b>Pembeli → toko:</b> <span class="text-amber-500">{{ str_repeat('★', $buyerReview->rating) }}</span> {{ $buyerReview->comment }}</p>@include('livewire.partials.review-photos', ['photos' => $buyerReview->photos])</div>
-                    @endif
-                    @foreach ($o->productReviews as $pr)
-                        <div><p><b>Produk:</b> <span class="text-amber-500">{{ str_repeat('★', $pr->rating) }}</span> {{ $pr->comment }}</p>@include('livewire.partials.review-photos', ['photos' => $pr->photos])</div>
-                    @endforeach
                     @if ($myReview)
                         <div><p><b>Kamu → pembeli:</b> <span class="text-amber-500">{{ str_repeat('★', $myReview->rating) }}</span> {{ $myReview->comment }}</p>@include('livewire.partials.review-photos', ['photos' => $myReview->photos])</div>
                     @endif

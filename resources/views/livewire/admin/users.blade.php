@@ -47,7 +47,6 @@
             </div>
         </section>
     @endif
-    <p class="mb-3 text-xs text-ink-500">Saldo dihitung dari catatan Miseku, bukan saldo Midtrans. Pengajuan diproses sudah dikurangi dari saldo bisa diajukan. Admin tetap wajib mengecek saldo Midtrans sebelum transfer.</p>
     @if ($moderationTargetId)
         <form wire:submit="deactivate" class="ms-card mb-5 space-y-3 p-5">
             <h2 class="font-extrabold">Nonaktifkan akun: {{ $users->firstWhere('id', $moderationTargetId)?->name ?? 'pengguna' }}</h2>

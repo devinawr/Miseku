@@ -112,7 +112,8 @@ class OrderShow extends Component
 
     public function reviewReturn(int $id, bool $approve): void
     {
-        $this->validate(['note' => 'required|string|min:3|max:500'], [], ['note' => 'catatan']);
+        $this->note = trim($this->note);
+        $this->validate(['note' => ($approve ? 'nullable' : 'required') . '|string|' . ($approve ? '' : 'min:3|') . 'max:500'], [], ['note' => 'catatan penolakan']);
         $ret = OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
         $this->attempt(fn () => app(ReturnService::class)->review($ret, Auth::user(), $approve, $this->note), $approve ? 'Retur disetujui — tunggu barang dikirim balik.' : 'Retur ditolak.');
         $this->done();
@@ -120,7 +121,8 @@ class OrderShow extends Component
 
     public function inspectReturn(int $id, bool $ok): void
     {
-        $this->validate(['note' => 'required|string|min:3|max:500'], [], ['note' => 'catatan']);
+        $this->note = trim($this->note);
+        $this->validate(['note' => ($ok ? 'nullable' : 'required') . '|string|' . ($ok ? '' : 'min:3|') . 'max:500'], [], ['note' => 'catatan penolakan']);
         $ret = OrderReturn::where('customer_order_id', $this->order->id)->findOrFail($id);
         $this->attempt(fn () => app(ReturnService::class)->inspect($ret, Auth::user(), $ok, $this->note), $ok ? 'Barang retur diterima — refund diproses.' : 'Retur ditolak setelah pemeriksaan.');
         $this->done();
@@ -148,7 +150,17 @@ class OrderShow extends Component
             'payments' => fn ($q) => $q->orderBy('id'), 'pickup', 'cancellations.requester', 'returns.photos', 'reviews.photos', 'productReviews.photos',
         ]);
 
+        abort_unless($o->artistProfile->user_id === Auth::id(), 403);
+        $ratings = \App\Models\Review::where('reviewee_id', $o->buyer_id)->where('direction', 'artist_to_buyer');
+        $buyerRatingBreakdown = [
+            'average' => (float) (clone $ratings)->avg('rating'),
+            'count' => (clone $ratings)->count(),
+            'penalty' => app(\App\Services\RatingService::class)->penaltySummary(buyer: $o->buyer),
+            'setting' => \App\Models\PlatformSetting::current(),
+        ];
+
         return view('livewire.studio.order-show', [
+            'buyerRatingBreakdown' => $buyerRatingBreakdown,
             'o'           => $o,
             'ready'       => $this->svc()->isReadyToShip($o),
             'openCase'    => app(CancellationService::class)->openCase($o),

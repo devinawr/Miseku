@@ -26,6 +26,14 @@
                         @endif
                     @endif
 
+                    @if ($o->order_status === 'awaiting_settlement')
+                        @if ($o->settlement_deadline)
+                            <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Batas pelunasan: <b>{{ $o->settlement_deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB</b>. Tenggat maksimal {{ config('miseku.settlement_days') }} hari sejak tagihan pelunasan terbit.</p>
+                        @else
+                            <p class="ms-hint text-amber-700">Tenggat pelunasan belum tercatat. Hubungi admin untuk memastikan batas pembayaran.</p>
+                        @endif
+                    @endif
+
                     @if ($pending)
                         <a href="{{ route('payments.show', $pending) }}" class="ms-btn-primary w-full"> {{ $pending->payment_type === 'full' ? $pending->type_label : 'Bayar ' . $pending->type_label }}<x-rupiah :value="$pending->amount" /></a>
                     @elseif ($o->order_status === 'awaiting_settlement')
@@ -56,11 +64,18 @@
                         <h3 class="font-extrabold text-ink-900">Rekening refund <x-rupiah :value="$refund->amount" /></h3>
                         @if ($refund->refundBankAccount)
                             <p class="ms-hint">Rekening {{ $refund->refundBankAccount->bank_name }} {{ $refund->refundBankAccount->account_number }} atas nama {{ $refund->refundBankAccount->account_name }} sudah dikirim. Refund masih diproses manual.</p>
-                        @elseif ($o->buyer?->refund_bank_name && $o->buyer?->refund_account_name && $o->buyer?->refund_account_number)
-                            <p class="ms-hint">Refund akan diproses manual ke rekening profil {{ $o->buyer->refund_bank_name }} · {{ $o->buyer->refund_account_number }}. Hubungi admin jika rekening perlu dikoreksi.</p>
                         @else
-                            <p class="ms-hint">Tambahkan rekening refund di Akun saya → Profil agar admin dapat memproses transfer manual.</p>
-                            @if (auth()->id() === $o->buyer_id)<a href="{{ route('account') }}" wire:navigate class="ms-btn-primary w-full">Isi rekening di profil</a>@endif
+                            <p class="ms-hint">Isi rekening tujuan untuk refund ini. Periksa kembali sebelum mengirim.</p>
+                            <label class="ms-label">Nama bank <span class="text-red-600">*</span></label>
+                            <input type="text" wire:model="refundBank.{{ $refund->id }}" class="ms-input" autocomplete="off">
+                            @error('refundBank.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
+                            <label class="ms-label">Nama pemilik rekening <span class="text-red-600">*</span></label>
+                            <input type="text" wire:model="refundAccountName.{{ $refund->id }}" class="ms-input" autocomplete="off">
+                            @error('refundAccountName.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
+                            <label class="ms-label">Nomor rekening <span class="text-red-600">*</span></label>
+                            <input type="text" inputmode="numeric" wire:model="refundAccountNumber.{{ $refund->id }}" class="ms-input" autocomplete="off">
+                            @error('refundAccountNumber.' . $refund->id)<p class="ms-error">{{ $message }}</p>@enderror
+                            <button type="button" wire:click="submitRefundBank({{ $refund->id }})" wire:loading.attr="disabled" class="ms-btn-primary w-full">Kirim rekening refund</button>
                         @endif
                         @php $refundAdmin = \App\Models\User::where('role', 'admin')->where('is_active', true)->orderBy('id')->first(); @endphp
                         @if ($refundAdmin)

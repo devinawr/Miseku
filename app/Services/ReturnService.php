@@ -83,6 +83,7 @@ class ReturnService
         $order = $return->order;
         Fail::unless($order->artistProfile->user_id === $artist->id, 'Bukan pesanan tokomu.');
         Fail::unless($return->return_status === 'submitted', 'Pengajuan retur ini sudah ditinjau.');
+        Fail::unless($approve || mb_strlen(trim($note)) >= 3, 'Alasan penolakan retur wajib diisi minimal 3 karakter.');
 
         DB::transaction(function () use ($return, $order, $artist, $approve, $note) {
             $return->update(['return_status' => $approve ? 'processing' : 'rejected']);
@@ -100,6 +101,7 @@ class ReturnService
         $order = $return->order;
         Fail::unless($order->artistProfile->user_id === $artist->id, 'Bukan pesanan tokomu.');
         Fail::unless($return->return_status === 'processing', 'Barang retur belum dalam tahap pengiriman kembali.');
+        Fail::unless($ok || mb_strlen(trim($note)) >= 3, 'Alasan penolakan retur wajib diisi minimal 3 karakter.');
 
         DB::transaction(function () use ($return, $order, $artist, $ok, $note) {
             $this->chat($artist, $order, ($ok ? '[Barang retur diterima & sesuai] ' : '[Barang retur tidak sesuai] ') . $note);

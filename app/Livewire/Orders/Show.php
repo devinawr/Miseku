@@ -27,29 +27,15 @@ class Show extends Component
     public CustomerOrder $order;
 
     public string $cancelReason = '';
-    public array $refundBank = [];
-    public array $refundName = [];
-    public array $refundNumber = [];
-
-    public function saveRefundBank(int $id): void
-    {
-        abort_unless($this->mine(), 403);
-        $this->validate([
-            "refundBank.$id" => ['required', 'string', 'min:2', 'max:100'],
-            "refundName.$id" => ['required', 'string', 'min:2', 'max:100'],
-            "refundNumber.$id" => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
-        ], ["refundNumber.$id.regex" => 'Nomor rekening harus 6–20 angka.']);
-        $refund = Payment::whereKey($id)->where('customer_order_id', $this->order->id)->firstOrFail();
-        $saved = $this->attempt(fn () => app(\App\Services\RefundBankAccountService::class)->submit(
-            $refund, Auth::user(), $this->refundBank[$id], $this->refundName[$id], $this->refundNumber[$id]
-        ), 'Rekening refund dikirim ke admin.');
-        if ($saved) unset($this->refundBank[$id], $this->refundName[$id], $this->refundNumber[$id]);
-        $this->reload();
-    }
 
     public string $returnReason = '';
 
     public array $returnPhotos = [];
+
+    /** Field rekening untuk masing-masing refund pending. */
+    public array $refundBank = [];
+    public array $refundAccountName = [];
+    public array $refundAccountNumber = [];
 
     public int $shopRating = 5;
 
@@ -135,6 +121,24 @@ class Show extends Component
         $last = $o->payments()->where('payment_type', 'settlement')->latest('id')->first();
         $new = $last ? app(PaymentService::class)->reissue($last) : app(PaymentService::class)->createInvoice($o, 'settlement', (float) $o->total_amount - $o->paidAmount());
         $this->redirectRoute('payments.show', ['payment' => $new->id]);
+    }
+
+    public function submitRefundBank(int $id): void
+    {
+        abort_unless($this->mine(), 403);
+        $this->validate([
+            "refundBank.$id" => 'required|string|min:2|max:100',
+            "refundAccountName.$id" => 'required|string|min:2|max:100',
+            "refundAccountNumber.$id" => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
+        ], [], ["refundBank.$id" => 'nama bank', "refundAccountName.$id" => 'nama pemilik rekening', "refundAccountNumber.$id" => 'nomor rekening']);
+        $refund = Payment::where('customer_order_id', $this->order->id)->findOrFail($id);
+        $saved = $this->attempt(fn () => app(\App\Services\RefundBankAccountService::class)->submit(
+            $refund, Auth::user(), $this->refundBank[$id], $this->refundAccountName[$id], $this->refundAccountNumber[$id]
+        ), 'Rekening refund berhasil dikirim.');
+        if ($saved) {
+            unset($this->refundBank[$id], $this->refundAccountName[$id], $this->refundAccountNumber[$id]);
+        }
+        $this->reload();
     }
 
     public function requestReturn(): void
