@@ -60,7 +60,7 @@
                         $refundReadyAt = $manualPending ? app(\App\Services\RefundService::class)->readyAt($r) : null;
                         $canTransfer = $manualPending && $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount;
                     @endphp
-                    <div class="grid gap-3 px-5 py-4 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:items-center" wire:key="rf-{{ $r->id }}">
+                    <div class="grid gap-3 px-5 py-4 text-sm lg:grid-cols-2 lg:items-start" wire:key="rf-{{ $r->id }}">
                         <div class="min-w-0 flex-1 space-y-1">
                             <p class="break-words"><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
                             <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB · {{ $r->status_label }}</p>
