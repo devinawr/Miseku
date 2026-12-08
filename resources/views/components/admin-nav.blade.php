@@ -5,6 +5,7 @@
         ['admin.approvals', 'Persetujuan', 'check-circle'],
         ['admin.users', 'Pengguna', 'users'],
         ['admin.products', 'Produk', 'box'],
+        ['admin.attributes', 'Atribut', 'box'],
         ['admin.transactions', 'Transaksi & refund', 'receipt'],
         ['admin.withdrawals', 'Penarikan dana', 'wallet'],
         ['admin.events', 'Event', 'calendar'],

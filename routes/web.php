@@ -106,6 +106,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         return \Illuminate\Support\Facades\Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     })->whereNumber('logId')->name('user-evidence');
     Route::get('/produk', Livewire\Admin\Products::class)->name('products');
+    Route::get('/atribut', Livewire\Admin\Attributes::class)->name('attributes');
     Route::get('/transaksi', Livewire\Admin\Transactions::class)->name('transactions');
     Route::get('/penarikan', Livewire\Admin\Withdrawals::class)->name('withdrawals');
     Route::get('/event', Livewire\Admin\Events::class)->name('events');
