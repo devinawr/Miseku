@@ -24,7 +24,7 @@ class Orders extends Component
         'kirim'    => ['Dikirim / pick-up', ['shipped', 'ready_for_pickup']],
         'selesai'  => ['Selesai', ['completed']],
         'batal'    => ['Batal / gagal', ['cancelled', 'failed']],
-        'bayar'    => ['Belum dibayar', ['awaiting_payment']],
+        'bayar'    => ['Belum dibayar', ['awaiting_payment', 'awaiting_settlement']],
         'po'       => ['Pre-order (PO)', null],
         'semua'    => ['Semua', null],
     ];

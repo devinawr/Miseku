@@ -13,7 +13,10 @@
                 <a href="{{ route('studio.custom.show', $r) }}" wire:navigate class="ms-card block p-5 hover:border-brand-300" wire:key="r-{{ $r->id }}">
                     <div class="flex items-center gap-2">
                         <p class="font-bold text-ink-900">{{ $r->design_character }}</p>
-                        @if ($r->mine)<span class="ms-chip ms-chip-ready ml-auto">Sudah kamu tawar</span>@endif
+                        @php $myOffer = $r->offers->first(); @endphp
+                        @if ($myOffer)
+                            <span class="ms-chip ml-auto {{ $myOffer->offer_status === 'rejected' ? 'bg-red-50 text-red-700' : 'ms-chip-ready' }}">{{ $myOffer->offer_status === 'pending' ? 'Sudah kamu tawar' : $myOffer->status_label }}</span>
+                        @endif
                     </div>
                     <p class="text-sm text-ink-500">{{ $r->merchandiseType?->type_name }} · {{ $r->quantity }} pcs · budget <x-rupiah :value="$r->budget_price" /></p>
                     <p class="mt-2 line-clamp-2 text-sm text-ink-600">{{ $r->specification }}</p>

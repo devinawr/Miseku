@@ -82,7 +82,7 @@ class Polls extends Component
         $end = \Carbon\Carbon::createFromFormat('Y-m-d\TH:i', $this->end_date, 'Asia/Jakarta')->startOfMinute()->utc();
         if ($end->lte(now())) { $this->addError('end_date', 'Tanggal berakhir harus setelah waktu sekarang (WIB).'); return; }
 
-        DB::transaction(function () use ($start, $end) {
+        $poll = DB::transaction(function () use ($start, $end) {
             $poll = DesignPoll::create([
                 'artist_profile_id' => Auth::user()->artistProfile->id, 'fandom_id' => $this->fandom_id, 'poll_title' => $this->poll_title, 'description' => $this->description ?: null,
                 'start_date' => $start, 'end_date' => $end, 'poll_status' => 'running',
@@ -90,7 +90,13 @@ class Polls extends Component
             foreach ($this->options as $i => $op) {
                 DesignOption::create(['design_poll_id' => $poll->id, 'design_image' => '/uploads/' . $this->images[$i]->store('polls', 'uploads'), 'description' => $op['description']]);
             }
+            return $poll;
         });
+        try {
+            app(\App\Services\PollService::class)->announceOpening($poll);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Notifikasi voting akan dicoba kembali oleh otomasi.', ['poll_id' => $poll->id, 'error' => $e->getMessage()]);
+        }
 
         $this->reset('creating', 'poll_title', 'description', 'images', 'fandom_id');
         $this->options = [['description' => ''], ['description' => '']];

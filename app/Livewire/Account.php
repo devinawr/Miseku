@@ -126,6 +126,12 @@ class Account extends Component
             $this->shop_city_label = $sa->city_name . ', ' . $sa->province;
             $this->shop_postal_code = (string) $sa->postal_code;
         }
+        // Tautan dari dialog checkout membuka form alamat yang dipilih, tetap divalidasi milik pengguna.
+        if ($this->tab === 'alamat' && request()->query('alamat_edit')) {
+            $this->editAddress((int) request()->query('alamat_edit'));
+        } elseif ($this->tab === 'alamat' && request()->query('alamat_baru')) {
+            $this->newAddress();
+        }
     }
 
     #[Computed]

@@ -26,7 +26,7 @@ class CustomRequests extends Component
             'open'   => CustomRequest::with(['merchandiseType', 'buyer'])->whereIn('request_status', ['open', 'offered'])
                 ->where('buyer_id', '!=', Auth::id())
                 ->withCount('offers')
-                ->withExists(['offers as mine' => fn ($q) => $q->where('artist_profile_id', $profile->id)->where('offer_status', 'pending')])
+                ->with(['offers' => fn ($q) => $q->where('artist_profile_id', $profile->id)->orderByDesc('id')])
                 ->latest('id')->get(),
             'offers' => CustomOffer::with(['request.merchandiseType', 'request.order'])->where('artist_profile_id', $profile->id)->latest('id')->get(),
         ]);

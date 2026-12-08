@@ -40,7 +40,7 @@
                     </div>
                     <p class="mt-1 text-xs text-ink-500">#{{ $w->id }} · {{ $w->bank_name }} {{ $w->bank_account_number }} · diajukan {{ $w->requested_at?->copy()?->timezone('Asia/Jakarta')?->translatedFormat('d M Y H:i') }} @if ($w->processor)· oleh {{ $w->processor->name }}@endif</p>
                     @if ($w->transfer_proof)
-                        <a href="{{ $w->transfer_proof }}" target="_blank" class="ms-link mt-1 text-xs"><x-icon name="photo" class="h-3.5 w-3.5" /> Lihat bukti transfer</a>
+                        <x-image-preview :src="$w->transfer_proof" label="Bukti transfer" button-class="ms-link mt-1 text-xs"><x-icon name="photo" class="h-3.5 w-3.5" /> Lihat bukti transfer</x-image-preview>
                     @endif
                     @if ($w->withdrawal_status === 'rejected' && $w->rejection_reason)
                         <p class="mt-1 text-xs text-red-700">Alasan ditolak: {{ $w->rejection_reason }}</p>

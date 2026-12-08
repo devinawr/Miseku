@@ -50,7 +50,7 @@
             @foreach ($o->privatePhotos->where('source_table', 'order_custom_product') as $ph)
                 <x-image-preview :src="route('orders.proof', $ph)"><img src="{{ route('orders.proof', $ph) }}" alt="Foto produk custom selesai" class="mt-2 h-32 w-32 rounded-xl object-cover"></x-image-preview>
             @endforeach
-            <a href="{{ $sellerView ? route('studio.custom.show', $r) : route('custom.show', $r) }}" wire:navigate class="ms-link mt-2 text-sm">Lihat permintaan custom</a>
+            <div class="mt-2"><a href="{{ $sellerView ? route('studio.custom.show', $r) : route('custom.show', $r) }}" wire:navigate class="ms-link text-sm">Lihat permintaan custom</a></div>
         </div>
     @endif
     <ul class="divide-y divide-ink-100">
@@ -89,7 +89,7 @@
             @if ($o->address->recipient_phone)<p class="text-ink-600">HP penerima: {{ $o->address->recipient_phone }}</p>@endif
             <p class="text-ink-600">{{ $o->address->one_line }}</p>
         @endif
-        @foreach ($o->privatePhotos->where('source_table', 'order_shipping_proof') as $ph)<x-image-preview :src="route('orders.proof', $ph)">Lihat foto paket siap dikirim</x-image-preview>@endforeach
+        @foreach ($o->privatePhotos->where('source_table', 'order_shipping_proof') as $ph)<x-image-preview :src="route('orders.proof', $ph)" label="Foto paket siap dikirim" button-class="ms-link mt-1 font-bold">Lihat foto paket siap dikirim</x-image-preview>@endforeach
         <p class="mt-2 text-ink-600">Kurir: <b>{{ $o->courier ?: '-' }}</b> @if ($o->tracking_number) · Resi <b class="font-mono">{{ $o->tracking_number }}</b>@endif</p>
         @if ($o->tracking_number)
             <p class="mt-1 text-ink-500">Salin nomor resi dan cek langsung di situs kurir.
@@ -127,7 +127,7 @@
                     <b>{{ $p->type_label }}</b>
                     <span class="font-mono text-xs text-ink-400">{{ $p->midtrans_order_id }}</span>
                     <span class="block text-xs text-ink-500">{{ $p->payment_method ?: ($p->refund_method === 'manual_transfer' ? 'Transfer manual oleh admin' : ($p->refund_method === 'midtrans_api' ? 'Refund via Midtrans' : '-')) }} · {{ ($p->paid_at ?? $p->created_at)->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }}</span>
-                    @if ($p->refund_proof)<a href="{{ $p->refund_proof }}" target="_blank" class="ms-link text-xs">Bukti transfer refund</a>@endif
+                    @if ($p->refund_proof)<x-image-preview :src="$p->refund_proof" label="Bukti transfer refund" button-class="ms-link text-xs">Bukti transfer refund</x-image-preview>@endif
                 </span>
                 <span class="text-right">
                     <span class="font-bold {{ $p->payment_type === 'refund' ? 'text-emerald-700' : '' }}">{{ $p->payment_type === 'refund' ? '+' : '' }}<x-rupiah :value="$p->amount" /></span>

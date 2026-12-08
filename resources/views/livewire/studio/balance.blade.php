@@ -134,9 +134,9 @@
                 @if ($detail->transfer_proof)
                     <div class="mt-5">
                         <p class="text-sm font-extrabold text-ink-900">Bukti transfer dari admin</p>
-                        <a href="{{ $detail->transfer_proof }}" target="_blank" class="mt-2 block overflow-hidden rounded-2xl ring-1 ring-ink-200">
+                        <x-image-preview :src="$detail->transfer_proof" label="Bukti transfer" button-class="mt-2 block overflow-hidden rounded-2xl ring-1 ring-ink-200">
                             <img src="{{ $detail->transfer_proof }}" alt="Bukti transfer" class="max-h-80 w-full bg-ink-50 object-contain">
-                        </a>
+                        </x-image-preview>
                         <p class="mt-1 text-xs text-ink-500">Klik gambar untuk membuka ukuran penuh.</p>
                     </div>
                 @elseif (in_array($detail->withdrawal_status, ['submitted', 'processing'], true))

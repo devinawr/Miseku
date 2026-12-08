@@ -12,32 +12,56 @@
 
     <div class="grid items-start gap-6 lg:grid-cols-12">
         <div class="space-y-5 lg:col-span-8">
-            {{-- Alamat --}}
-            <section class="ms-card p-5">
+            {{-- Ringkasan alamat; pilihan dibuka dalam dialog di halaman yang sama. --}}
+            <section class="ms-card p-5" x-data="{ showAddresses: false }">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="flex items-center gap-2 font-extrabold text-ink-900"><x-icon name="map-pin" class="h-5 w-5 text-brand-600" /> Alamat pengiriman</h2>
-                    <a href="{{ route('account', ['tab' => 'alamat']) }}" wire:navigate class="ms-link text-sm">Kelola alamat</a>
+                    @if ($this->addresses->isNotEmpty())
+                        <button type="button" @click="showAddresses = true" class="ms-link text-sm">Ganti alamat</button>
+                    @endif
                 </div>
-                @if ($this->addresses->isEmpty())
-                    <p class="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                        Kamu belum punya alamat. Tambahkan di <a href="{{ route('account', ['tab' => 'alamat']) }}" wire:navigate class="font-bold underline">Akun → Alamat</a>@unless ($this->offer), atau pilih ambil di booth event (kalau tersedia)@endunless.
-                    </p>
-                @else
-                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                        @foreach ($this->addresses as $a)
-                            <label wire:key="addr-{{ $a->id }}" class="flex cursor-pointer gap-3 rounded-xl border-2 p-3 text-sm transition {{ $addressId === $a->id ? 'border-brand-500 bg-brand-50/60' : 'border-ink-200 hover:border-brand-200' }}">
-                                <input type="radio" class="mt-1" wire:model.live="addressId" value="{{ $a->id }}">
-                                <span>
-                                    <span class="font-bold text-ink-900">{{ $a->address_label }}</span>
-                                    @if ($a->is_primary)<span class="ms-chip ms-chip-ready ml-1">Utama</span>@endif
-                                    <span class="block text-ink-700">{{ $a->recipient_name }}</span>
-                                    @if ($a->hasValidRecipientPhone())<span class="block text-ink-700">HP: {{ $a->recipient_phone }}</span>@else<span class="block text-amber-700">Nomor HP belum lengkap — pilih Kelola alamat untuk memperbarui.</span>@endif
-                                    <span class="block text-xs text-ink-500">{{ $a->one_line }}</span>
-                                </span>
-                            </label>
-                        @endforeach
+                @php $selectedAddress = $this->addresses->firstWhere('id', $addressId); @endphp
+                @if ($selectedAddress)
+                    <div class="mt-3 border-t border-ink-100 pt-3 text-sm">
+                        <p class="font-bold text-ink-900">{{ $selectedAddress->recipient_name }} @if($selectedAddress->recipient_phone) · {{ $selectedAddress->recipient_phone }} @endif
+                            @if ($selectedAddress->is_primary)<span class="ms-chip ms-chip-ready ml-1">Utama</span>@endif
+                        </p>
+                        <p class="mt-1 text-ink-600">{{ $selectedAddress->one_line }}</p>
+                        @unless ($selectedAddress->hasValidRecipientPhone())<p class="mt-1 text-amber-700">Nomor HP belum lengkap. Perbarui di Kelola alamat.</p>@endunless
                     </div>
+                @else
+                    <p class="mt-3 text-sm text-amber-800">Belum ada alamat pengiriman. <a href="{{ route('account', ['tab' => 'alamat']) }}" wire:navigate class="ms-link">Tambah alamat</a>.</p>
                 @endif
+                <div x-show="showAddresses" x-cloak @keydown.escape.window="showAddresses = false" @click.self="showAddresses = false"
+                     class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="checkout-address-title">
+                    <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl">
+                        <div class="flex items-center justify-between border-b border-ink-100 px-5 py-4">
+                            <h3 id="checkout-address-title" class="font-extrabold text-ink-900">Alamat pengiriman</h3>
+                            <button type="button" @click="showAddresses = false" aria-label="Tutup" class="rounded-lg px-3 py-1 text-xl text-ink-500">×</button>
+                        </div>
+                        <div class="max-h-[60vh] space-y-2 overflow-y-auto p-5">
+                            @foreach ($this->addresses as $a)
+                                <div wire:key="checkout-address-{{ $a->id }}" class="rounded-xl border p-4 text-sm {{ $addressId === $a->id ? 'border-brand-500 bg-brand-50/40' : 'border-ink-200' }}">
+                                  <label class="flex cursor-pointer items-start gap-3">
+                                    <input type="radio" class="mt-1" wire:model.live="addressId" value="{{ $a->id }}" @change="showAddresses = false">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="font-bold text-ink-900">{{ $a->recipient_name }} · {{ $a->recipient_phone }}</span>
+                                        @if ($a->is_primary)<span class="ms-chip ms-chip-ready ml-1">Utama</span>@endif
+                                        <span class="block text-xs text-ink-500">{{ $a->address_label }}</span>
+                                        <span class="mt-1 block text-ink-600">{{ $a->one_line }}</span>
+                                        @unless ($a->hasValidRecipientPhone())<span class="block text-amber-700">Nomor HP belum lengkap.</span>@endunless
+                                    </span>
+                                  </label>
+                                  <div class="ml-6 mt-2 flex gap-4 text-xs font-bold">
+                                    <a href="{{ route('account', ['tab' => 'alamat', 'alamat_edit' => $a->id]) }}" wire:navigate class="text-brand-700 hover:underline">Ubah alamat</a>
+                                    <button type="button" wire:click="deleteCheckoutAddress({{ $a->id }})" wire:confirm="Hapus alamat ini?" class="text-red-600 hover:underline">Hapus alamat</button>
+                                  </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="border-t border-ink-100 p-5"><a href="{{ route('account', ['tab' => 'alamat', 'alamat_baru' => 1]) }}" wire:navigate class="ms-btn-primary w-full">+ Tambah alamat</a></div>
+                    </div>
+                </div>
             </section>
 
             @foreach ($groups as $artistId => $g)

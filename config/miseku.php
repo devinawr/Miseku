@@ -20,7 +20,7 @@ return [
     // BPMN 2 — tenggat artis menyerahkan barang ke kurir sejak lunas (hari)
     'shipping_days' => 14,
 
-    // Pengingat H-7, H-3, H-1 (urutan = settlement/shipping_reminder_stage 1,2,3)
+    // Pengaturan lama H-7/H-3/H-1 disimpan untuk kompatibilitas; otomasi sekarang mengirim pengingat harian.
     'reminder_days' => [7, 3, 1],
 
     // Tagihan Midtrans yang tidak dibayar lewat batas ini → kedaluwarsa (jam)

@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
  *  1. Tagihan kedaluwarsa (tidak dibayar dalam N jam)
  *  2. Timer tutup PO → cek minimum (BPMN 3)
  *  3. Voting berakhir → pemenang (BPMN 3)
- *  4. Pengingat pelunasan H-7/H-3/H-1 & tenggat 14 hari → gagal + DP hangus (BPMN 2)
- *  5. Pengingat kirim H-7/H-3/H-1 & tenggat 14 hari → batal otomatis + refund (BPMN 2)
+ *  4. Pengingat pelunasan harian & tenggat 14 hari → gagal + DP hangus (BPMN 2)
+ *  5. Pengingat kirim harian & tenggat 14 hari → batal otomatis + refund (BPMN 2)
  *  6. Event selesai → QR yang tidak diambil hangus (forfeited)
  * Idempoten: aman dijalankan berkali-kali (pakai kolom *_reminder_stage & status).
  */
@@ -125,37 +125,37 @@ class AutomationService
         return $log;
     }
 
-    /** Kirim pengingat H-7/H-3/H-1 sekali per tahap. */
-    private function remind(CustomerOrder $o, string $kind): bool
+    /** Satu pengingat per jendela 24 jam hingga batas waktu; nilai 50+ membedakan skema lama. */
+    private function remind(CustomerOrder $order, string $kind): bool
     {
-        $deadline = $kind === 'settlement' ? $o->settlement_deadline : $o->shipping_deadline;
-        $stageCol = $kind === 'settlement' ? 'settlement_reminder_stage' : 'shipping_reminder_stage';
-        $hoursLeft = now()->diffInHours($deadline, false);
+        return DB::transaction(function () use ($order, $kind) {
+            $o = CustomerOrder::whereKey($order->id)->lockForUpdate()->first();
+            if (! $o) return false;
+            if ($kind === 'settlement' && $o->order_status !== 'awaiting_settlement') return false;
+            if ($kind === 'shipping' && (! in_array($o->order_status, ['paid', 'production_completed'], true)
+                || $o->shipping_method !== 'courier' || ! $this->orders->isReadyToShip($o))) return false;
 
-        $target = 0;
-        foreach (config('miseku.reminder_days') as $i => $days) {
-            if ($hoursLeft <= $days * 24) {
-                $target = $i + 1;
+            $deadline = $kind === 'settlement' ? $o->settlement_deadline : $o->shipping_deadline;
+            if (! $deadline || now()->gte($deadline)) return false;
+            $windowDays = max(1, min(200, (int) config($kind === 'settlement' ? 'miseku.settlement_days' : 'miseku.shipping_days', 14)));
+            $daysLeft = max(1, (int) ceil(now()->diffInSeconds($deadline, false) / 86400));
+            if ($daysLeft > $windowDays) return false;
+            $stageCol = $kind === 'settlement' ? 'settlement_reminder_stage' : 'shipping_reminder_stage';
+            $target = 50 + $windowDays - $daysLeft + 1;
+            $previous = (int) $o->{$stageCol};
+            if ($previous >= 50 && $previous >= $target) return false;
+
+            if ($kind === 'settlement') {
+                $rest = max(0, (float) $o->total_amount - $o->load('payments')->paidAmount());
+                $this->notify->send($o->buyer_id, 'po_settlement', "Pengingat pelunasan (H-{$daysLeft})",
+                    "Sisa pembayaran {$o->order_code} " . Money::rp($rest) . ' jatuh tempo ' . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan gagal dan DP hangus.', $o);
+            } else {
+                $this->notify->send($o->artistProfile->user_id, 'order', "Pengingat kirim pesanan (H-{$daysLeft})",
+                    "{$o->order_code} wajib dikirim paling lambat " . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan batal otomatis dan refund pembeli diproses.', $o);
             }
-        }
-
-        if ($target <= $o->{$stageCol}) {
-            return false;
-        }
-
-        $o->update([$stageCol => $target]);
-        $daysLeft = max(1, (int) ceil($hoursLeft / 24));
-
-        if ($kind === 'settlement') {
-            $rest = (float) $o->total_amount - $o->load('payments')->paidAmount();
-            $this->notify->send($o->buyer_id, 'po_settlement', "Pengingat pelunasan (H-{$daysLeft})",
-                "Sisa pembayaran {$o->order_code} " . Money::rp($rest) . ' jatuh tempo ' . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan gagal dan DP hangus.', $o);
-        } else {
-            $this->notify->send($o->artistProfile->user_id, 'order', "Pengingat kirim pesanan (H-{$daysLeft})",
-                "{$o->order_code} wajib dikirim paling lambat " . $deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB. Lewat tenggat, pesanan batal otomatis dan refund pembeli diproses.', $o);
-        }
-
-        return true;
+            $o->update([$stageCol => $target]);
+            return true;
+        });
     }
 
     /** Pelunasan lewat tenggat → gagal, DP hangus jadi milik artis, penalti pembeli. */

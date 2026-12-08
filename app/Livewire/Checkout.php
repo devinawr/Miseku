@@ -90,6 +90,29 @@ class Checkout extends Component
         return Auth::user()->addresses()->orderByDesc('is_primary')->orderBy('id')->get();
     }
 
+    /** Sama seperti buku alamat: riwayat pesanan tidak boleh kehilangan alamatnya. */
+    public function deleteCheckoutAddress(int $id): void
+    {
+        $removed = \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $a = Auth::user()->addresses()->whereKey($id)->lockForUpdate()->firstOrFail();
+            if (\App\Models\CustomerOrder::where('address_id', $a->id)->exists()) return false;
+            $wasPrimary = $a->is_primary;
+            $a->delete();
+            if ($wasPrimary) {
+                $replacement = Auth::user()->addresses()->orderBy('id')->first();
+                if ($replacement) $replacement->update(['is_primary' => true]);
+            }
+            return true;
+        });
+        if (! $removed) {
+            $this->dispatch('toast', message: 'Alamat tercatat di riwayat pesanan dan tidak dapat dihapus.', tone: 'error');
+            return;
+        }
+        unset($this->addresses, $this->groups, $this->totals);
+        if ($this->addressId === $id) $this->addressId = $this->addresses->first()?->id;
+        $this->dispatch('toast', message: 'Alamat dihapus.');
+    }
+
     private function artistIds(): array
     {
         if ($this->offer) {

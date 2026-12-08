@@ -60,7 +60,7 @@
                         $refundReadyAt = $manualPending ? app(\App\Services\RefundService::class)->readyAt($r) : null;
                         $canTransfer = $manualPending && $refundReadyAt && now()->gte($refundReadyAt) && $r->refundBankAccount;
                     @endphp
-                    <div class="flex flex-col gap-4 px-5 py-4 text-sm lg:flex-row lg:items-center lg:justify-between" wire:key="rf-{{ $r->id }}">
+                    <div class="grid gap-3 px-5 py-4 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:items-center" wire:key="rf-{{ $r->id }}">
                         <div class="min-w-0 flex-1 space-y-1">
                             <p class="break-words"><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
                             <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB · {{ $r->status_label }}</p>
@@ -72,10 +72,10 @@
                                     <p class="text-xs text-amber-700">Pembeli belum mengisi rekening untuk refund ini.</p>
                                 @endif
                             @endif
-                            @if ($r->refund_proof)<a href="{{ $r->refund_proof }}" target="_blank" rel="noopener" class="ms-link text-xs">Bukti transfer</a>@endif
+                            @if ($r->refund_proof)<x-image-preview :src="$r->refund_proof" label="Bukti transfer refund" button-class="ms-link text-xs">Bukti transfer</x-image-preview>@endif
                         </div>
                         @if ($manualPending)
-                            <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+                            <div class="flex min-w-0 flex-wrap items-center gap-2 lg:justify-end">
                                 @if (! $r->refundBankAccount)
                                     <a href="{{ route('chat', ['with' => $r->order->buyer_id, 'pesanan' => $r->customer_order_id]) }}" wire:navigate class="ms-btn-ghost !py-1.5 text-xs">Minta rekening pembeli</a>
                                 @endif
