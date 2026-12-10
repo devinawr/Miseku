@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
  * Mode kerja artis ("Studio") vs mode belanja (pembeli).
  *
  * - Semua halaman /studio/* = mode Studio.
- * - Halaman bersama (chat, notifikasi, akun) mengikuti mode terakhir: kalau dibuka dari Studio,
+ * - Halaman bersama (chat, notifikasi, akun, komunitas) mengikuti mode terakhir: kalau dibuka dari Studio,
  *   tampilannya tetap Studio (header "Studio artis" + navigasi Studio, tanpa menu belanja).
  * - Pratinjau milik sendiri (detail produk sendiri, halaman toko sendiri, voting sendiri) juga tetap Studio.
  * - Halaman belanja lain (beranda, katalog, keranjang, pesanan saya, dll.) = kembali ke mode pembeli.
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 class StudioMode
 {
     /** Halaman bersama yang mengikuti mode terakhir. */
-    public const SHARED = ['chat', 'notifications', 'account'];
+    public const SHARED = ['chat', 'notifications', 'account', 'community', 'community.fandom', 'community.topic'];
 
     /** Halaman publik yang tetap Studio bila milik artis itu sendiri. */
     public const OWN_PREVIEW = ['product.detail', 'artist.shop', 'polls.show'];

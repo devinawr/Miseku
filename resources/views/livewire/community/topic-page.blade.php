@@ -1,4 +1,5 @@
-<div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+<div @class(['mx-auto px-4 py-8 sm:px-6 lg:px-8', 'max-w-7xl' => \App\Support\StudioMode::active(), 'max-w-4xl' => ! \App\Support\StudioMode::active()])>
+    @if (\App\Support\StudioMode::active())<x-studio-nav />@endif
     <a href="{{ route('community.fandom', $topic->fandom) }}" wire:navigate class="ms-link text-sm"><x-icon name="chevron-left" class="h-4 w-4" /> Komunitas {{ $topic->fandom->fandom_name }}</a>
     <div class="mt-2 mb-6 flex flex-wrap items-start justify-between gap-3">
         <h1 class="text-2xl font-extrabold text-ink-900">{{ $topic->title }}</h1>

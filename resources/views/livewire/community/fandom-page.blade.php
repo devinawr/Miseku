@@ -1,4 +1,5 @@
-<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+<div @class(['mx-auto px-4 py-8 sm:px-6 lg:px-8', 'max-w-7xl' => \App\Support\StudioMode::active(), 'max-w-5xl' => ! \App\Support\StudioMode::active()])>
+    @if (\App\Support\StudioMode::active())<x-studio-nav />@endif
     <x-page-title :title="'Komunitas ' . $fandom->fandom_name" :subtitle="$members . ' anggota · ' . $topics->count() . ' topik'">
         <a href="{{ route('catalog', ['fandom' => $fandom->id]) }}" wire:navigate class="ms-btn-ghost">Merch {{ $fandom->fandom_name }}</a>
         @unless ($isMember || auth()->user()?->isAdmin())<button type="button" wire:click="join" class="ms-btn-primary">Gabung komunitas</button>@endunless

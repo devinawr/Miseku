@@ -1,4 +1,5 @@
 <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    @if (\App\Support\StudioMode::active())<x-studio-nav />@endif
     <x-page-title title="Komunitas fandom" subtitle="Ngobrol bareng sesama fans, bagikan rekomendasi merch & artis favorit.">
         <input type="search" wire:model.live.debounce.300ms="q" class="ms-input w-64" placeholder="Cari fandom…">
     </x-page-title>

@@ -2,7 +2,7 @@
 @php
     $items = [
         ['studio.dashboard', 'Produk', 'squares'],
-        ['studio.orders', 'Pesanan', 'receipt'],
+        ['studio.orders', 'Pesanan', 'shopping-receipt'],
         ['studio.batches', 'Batch PO', 'clock'],
         ['studio.custom', 'Custom', 'sparkles'],
         ['studio.polls', 'Voting', 'chart'],
