@@ -50,7 +50,8 @@ class Home extends Component
             }
         }
 
-        $popular = $base()->take(30)->get();
+        // Gunakan kumpulan yang sama dengan bagian Produk populer di beranda.
+        $popular = $this->popularProducts;
         $preorders = $base()->where('availability_type', 'pre_order')
             ->whereHas('batches', fn ($query) => $query->open())
             ->take(30)->get();
@@ -70,10 +71,11 @@ class Home extends Component
         };
 
         $slides = [];
-        $products = $select($popular);
+        // Urutan populer tidak dirotasi: selalu dari pesanan terbanyak ke tersedikit.
+        $products = $popular->filter(fn (Product $p) => filled($p->primaryImage?->url))->unique('id')->take(3)->values();
         if ($products->isNotEmpty()) {
             $slides[] = ['products' => $products, 'title' => 'Produk populer',
-                'subtitle' => 'Pilihan berdasarkan rating produk', 'kind' => 'popular', 'fandom_id' => null];
+                'subtitle' => 'Paling banyak dipesan', 'kind' => 'popular', 'fandom_id' => null];
         }
         $products = $select($preorders);
         if ($products->isNotEmpty()) {
@@ -93,6 +95,14 @@ class Home extends Component
             break;
         }
         return $slides;
+    }
+
+    /** Daftar populer yang juga menjadi sumber tiga foto banner. */
+    #[Computed]
+    public function popularProducts(): Collection
+    {
+        return Product::visible()->with(self::WITH)->withPopularImage()
+            ->popularByOrders()->take(10)->get();
     }
 
     private function favoriteIds(): Collection
@@ -115,7 +125,7 @@ class Home extends Component
                     $filler = Product::visible()->with(self::WITH)
                         ->whereNotIn('id', $items->pluck('id'))
                         ->when($own, fn ($q) => $q->where('artist_profile_id', '!=', $own))
-                        ->orderByDesc('rating')->orderByDesc('rating_count')
+                        ->withPopularImage()->popularByOrders()
                         ->take(10 - $items->count())->get()
                         ->each(fn ($p) => $p->reason = 'Populer di Miseku');
                     $items = $items->concat($filler)->values();
@@ -126,7 +136,7 @@ class Home extends Component
         }
 
         return [
-            'items'    => Product::visible()->with(self::WITH)->orderByDesc('rating')->orderByDesc('rating_count')->take(10)->get(),
+            'items'    => $this->popularProducts,
             'personal' => false,
         ];
     }

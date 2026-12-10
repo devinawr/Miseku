@@ -3,6 +3,24 @@
     {{-- Banner otomatis produk populer, pre-order terbuka, produk terbaru, dan fandom sesuai minat. --}}
     @php $slides = $this->slides; @endphp
     @if ($slides)
+    {{-- CSS khusus di Blade agar warna banner tidak bergantung pada kelas Tailwind yang belum di-build ulang. --}}
+    <style>
+        .ms-promo { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:20/11; border-radius:22px; background:linear-gradient(145deg,#5141ac 0%,#9b316c 37%,#281741 76%,#101a3e 100%); box-shadow:0 12px 26px rgba(31,24,60,.15); }
+        .ms-promo::before { content:""; position:absolute; inset:0; z-index:-1; background-image:radial-gradient(circle,rgba(255,255,255,.8) 1px,transparent 1.6px),linear-gradient(158deg,transparent 18%,rgba(225,31,106,.36) 18%,transparent 61%); background-size:26px 26px,100% 100%; opacity:.8; }
+        .ms-promo::after { content:""; position:absolute; inset:35% 0 0; z-index:1; pointer-events:none; background:linear-gradient(to top,rgba(11,11,36,.94),rgba(25,15,44,.62) 36%,transparent 85%); }
+        .ms-promo-photos { position:absolute; z-index:0; top:13%; right:4%; width:75%; height:62%; display:flex; justify-content:center; align-items:center; gap:2%; }
+        .ms-promo-photo { display:block; flex:1 1 0; max-width:34%; height:84%; overflow:hidden; border:5px solid #fff; border-radius:13px; background:#fff; box-shadow:0 8px 18px rgba(0,0,0,.3); transform:rotate(-7deg); transition:transform .2s ease; }
+        .ms-promo-photo:nth-child(2) { height:100%; transform:rotate(5deg); }
+        .ms-promo-photo:nth-child(3) { transform:rotate(-5deg); }
+        .ms-promo-photo:hover,.ms-promo-photo:focus-visible { transform:rotate(0deg) translateY(-6px); outline:3px solid #ffd940; outline-offset:3px; }
+        .ms-promo-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+        .ms-promo-copy { position:absolute; z-index:2; left:4.5%; right:4.5%; bottom:7%; display:block; color:#fff; text-decoration:none; width:fit-content; max-width:91%; }
+        .ms-promo-copy:hover .ms-promo-title { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:5px; }
+        .ms-promo-copy:focus-visible { outline:3px solid #ffd940; outline-offset:5px; border-radius:4px; }
+        .ms-promo-title { display:block; margin:0 0 9px; font-family:Impact,"Arial Narrow",Arial,sans-serif; font-size:clamp(1.5rem,3.4vw,4.7rem); font-weight:900; line-height:.95; letter-spacing:.01em; text-transform:uppercase; overflow-wrap:anywhere; text-shadow:3px 4px 0 #11111b,0 5px 12px rgba(0,0,0,.6); }
+        .ms-promo-subtitle { display:inline-block; max-width:100%; padding:5px 11px; border-radius:5px; background:#ffd637; color:#13121d; font:800 clamp(.63rem,.95vw,1.05rem)/1.2 Arial,sans-serif; text-transform:uppercase; }
+        @media (max-width:767px) { .ms-promo { border-radius:16px; } .ms-promo-title { font-size:clamp(1.4rem,7vw,2.7rem); margin-bottom:5px; } .ms-promo-subtitle { font-size:clamp(.58rem,2.3vw,.82rem); padding:4px 7px; } .ms-promo-photo { border-width:3px; border-radius:8px; } }
+    </style>
     <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"
              x-data="{ i: 0, n: {{ count($slides) }}, per: 1, t: null,
                        get last() { return Math.max(0, this.n - this.per) },
@@ -15,24 +33,27 @@
                 <div class="flex transition-transform duration-700 ease-out" :style="`transform: translateX(-${i * (100 / per)}%)`">
                     @foreach ($slides as $k => $s)
                         <div wire:key="slide-{{ $k }}" class="w-full shrink-0 px-2 md:w-1/2">
-                            <div class="relative flex aspect-[20/11] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-800 via-purple-700 to-pink-700 p-4 text-white shadow-[var(--shadow-lift)] sm:p-6">
-                                <div class="ms-dots pointer-events-none absolute inset-0 opacity-20"></div>
-                                <div class="relative grid min-h-0 flex-1 grid-cols-3 gap-2 sm:gap-3">
+                            @php
+                                $bannerUrl = match ($s['kind']) {
+                                    'popular' => route('catalog', ['urut' => 'populer']),
+                                    'preorder' => route('catalog', ['status' => 'pre_order']),
+                                    'latest' => route('catalog', ['urut' => 'terbaru']),
+                                    default => route('catalog', ['fandom' => $s['fandom_id']]),
+                                };
+                            @endphp
+                            <div class="ms-promo">
+                                <div class="ms-promo-photos">
                                     @foreach ($s['products'] as $product)
                                         <a href="{{ route('product.detail', ['product' => $product, 'from' => route('home')]) }}" wire:navigate
-                                           class="block min-h-0 overflow-hidden rounded-xl border-2 border-white/80 bg-white shadow-lg transition hover:-translate-y-1 {{ $s['products']->count() === 1 ? 'col-start-2' : '' }}"
-                                           title="{{ $product->product_name }}" aria-label="Lihat {{ $product->product_name }}">
-                                            <img src="{{ $product->primaryImage->url }}" alt="{{ $product->product_name }}" class="h-full w-full object-cover" loading="lazy">
+                                           class="ms-promo-photo" title="{{ $product->product_name }}" aria-label="Lihat {{ $product->product_name }}">
+                                            <img src="{{ $product->primaryImage->url }}" alt="{{ $product->product_name }}" loading="lazy">
                                         </a>
                                     @endforeach
                                 </div>
-                                <div class="relative mt-3 flex items-end justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <p class="text-xs font-bold text-white/85 sm:text-sm">{{ $s['subtitle'] }}</p>
-                                        <h2 class="text-lg font-black leading-tight sm:text-2xl">{{ $s['title'] }}</h2>
-                                    </div>
-                                    <a href="{{ $s['kind'] === 'popular' ? route('catalog', ['urut' => 'rating']) : ($s['kind'] === 'preorder' ? route('catalog', ['status' => 'pre_order']) : ($s['kind'] === 'latest' ? route('catalog', ['urut' => 'terbaru']) : route('catalog', ['fandom' => $s['fandom_id']]))) }}" wire:navigate class="shrink-0 rounded-full bg-white px-3 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-50 sm:text-sm">Lihat semua</a>
-                                </div>
+                                <a href="{{ $bannerUrl }}" wire:navigate class="ms-promo-copy" aria-label="Lihat {{ $s['title'] }}">
+                                    <span class="ms-promo-title">{{ $s['title'] }}</span>
+                                    <span class="ms-promo-subtitle">{{ $s['subtitle'] }}</span>
+                                </a>
                             </div>
                         </div>
                     @endforeach
@@ -108,13 +129,14 @@
 
     {{-- ======================= REKOMENDASI ======================= --}}
     @php $rek = $this->rekomendasi; @endphp
+    @if ($rek['personal'])
     <section id="rekomendasi" class="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">
         <x-section-heading
             :title="$rek['personal'] ? 'Rekomendasi untukmu' : 'Paling disukai kolektor'"
             :subtitle="$rek['personal']
                 ? ''
                 : (auth()->check() ? 'Mulai lihat-lihat produk — rekomendasimu akan terbentuk otomatis.' : 'Masuk untuk mendapat rekomendasi sesuai fandom favoritmu.')"
-            icon="sparkles" :href="$rek['personal'] ? route('recommendations') : route('catalog', ['urut' => 'rating'])" />
+            icon="sparkles" :href="$rek['personal'] ? route('recommendations') : route('catalog', ['urut' => 'populer'])" />
 
         <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             @foreach ($rek['items'] as $p)
@@ -122,6 +144,20 @@
             @endforeach
         </div>
     </section>
+
+    @endif
+
+    {{-- Produk populer memakai sumber dan urutan yang sama dengan banner populer. --}}
+    @if ($this->popularProducts->isNotEmpty())
+        <section id="produk-populer" class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+            <x-section-heading title="Produk populer" subtitle="Diurutkan dari jumlah pesanan terbanyak." icon="fire" :href="route('catalog', ['urut' => 'populer'])" />
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
+                @foreach ($this->popularProducts as $p)
+                    <x-product-card :product="$p" :back-url="route('home', [], false) . '#produk-populer'" wire:key="popular-{{ $p->id }}" :class="$loop->index >= 6 ? 'max-md:hidden' : ''" />
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     {{-- ======================= TERBARU ======================= --}}
     <section id="baru-rilis" class="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">

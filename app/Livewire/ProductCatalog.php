@@ -48,7 +48,7 @@ class ProductCatalog extends Component
     #[Url(as: 'status', except: 'semua')]
     public string $availability = 'semua';
 
-    /** terbaru | termurah | termahal | rating */
+    /** terbaru | termurah | termahal | rating | populer */
     #[Url(as: 'urut', except: 'terbaru')]
     public string $sort = 'terbaru';
 
@@ -292,6 +292,7 @@ class ProductCatalog extends Component
                 'termurah' => $q->orderBy('price'),
                 'termahal' => $q->orderByDesc('price'),
                 'rating'   => $q->orderByDesc('rating')->orderByDesc('rating_count'),
+                'populer'  => $q->withPopularImage()->popularByOrders(),
                 default    => $q->orderByDesc('created_at'),
             })
             ->paginate(12);

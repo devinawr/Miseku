@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
@@ -119,6 +120,27 @@ class Product extends Model
     public function isPubliclyVisible(): bool
     {
         return static::query()->visible()->whereKey($this->id)->exists();
+    }
+
+    /** Peringkat jumlah pesanan unik berbayar/berjalan; batal, gagal dan belum bayar dikecualikan. */
+    public function scopePopularByOrders(Builder $q): Builder
+    {
+        $orders = DB::table('order_item')
+            ->join('customer_order', 'customer_order.id', '=', 'order_item.customer_order_id')
+            ->whereColumn('order_item.product_id', 'product.id')
+            ->whereNotIn('customer_order.order_status', ['awaiting_payment', 'cancelled', 'failed'])
+            ->selectRaw('COUNT(DISTINCT order_item.customer_order_id)');
+
+        return $q->select('product.*')
+            ->selectSub($orders, 'popular_order_count')
+            ->orderByDesc('popular_order_count')
+            ->orderByDesc('product.created_at')->orderByDesc('product.id');
+    }
+
+    /** Kategori populer hanya memakai produk yang memiliki foto utama. */
+    public function scopeWithPopularImage(Builder $q): Builder
+    {
+        return $q->whereHas('primaryImage', fn ($image) => $image->whereNotNull('url')->where('url', '!=', ''));
     }
 
     public function scopeOwnedBy(Builder $q, int $artistProfileId): Builder

@@ -157,6 +157,7 @@
                         <option value="termurah">Harga terendah</option>
                         <option value="termahal">Harga tertinggi</option>
                         <option value="rating">Rating tertinggi</option>
+                        <option value="populer">Paling banyak dipesan</option>
                     </select>
                     <x-chevron />
                 </div>
