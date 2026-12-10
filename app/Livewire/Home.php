@@ -21,6 +21,8 @@ use Livewire\Component;
 #[Title('Beranda')]
 class Home extends Component
 {
+    private const MAX_FANDOM_BANNERS = 5;
+
     private const WITH = ['primaryImage', 'openBatch', 'artistProfile', 'merchandiseType', 'character.fandom'];
 
     /** Banner populer, PO terbuka, produk terbaru, dan fandom sesuai profil minat. */
@@ -46,7 +48,7 @@ class Home extends Component
                     ->filter(fn (Product $p) => filled($p->primaryImage?->url))->values();
                 if ($products->isEmpty()) continue;
                 $fandomGroups[] = ['id' => (int) $id, 'name' => $fandoms[$id]->fandom_name, 'products' => $products];
-                if (count($fandomGroups) >= 1) break;
+                if (count($fandomGroups) >= self::MAX_FANDOM_BANNERS) break;
             }
         }
 
@@ -87,12 +89,13 @@ class Home extends Component
             $slides[] = ['products' => $products, 'title' => 'Produk terbaru',
                 'subtitle' => 'Merch yang baru hadir di Miseku', 'kind' => 'latest', 'fandom_id' => null];
         }
+        $shownFandoms = 0;
         foreach ($fandomGroups as $group) {
             $products = $select($group['products']);
             if ($products->isEmpty()) continue;
             $slides[] = ['products' => $products, 'title' => $group['name'],
                 'subtitle' => 'Merch sesuai minatmu', 'kind' => 'fandom', 'fandom_id' => $group['id']];
-            break;
+            if (++$shownFandoms >= self::MAX_FANDOM_BANNERS) break;
         }
         return $slides;
     }
