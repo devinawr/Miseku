@@ -1,7 +1,6 @@
 <div>
     {{-- Urutan beranda mengikuti survei pengguna: banner promo → rekomendasi → produk terbaru → pre-order → fandom --}}
-    {{-- ======================= BANNER SLIDER =======================
-         Banner = gambar jadi (public/img/banner/*.jpg), 1 per layar di HP, 2 per layar di desktop. --}}
+    {{-- Banner otomatis produk populer, pre-order terbuka, produk terbaru, dan fandom sesuai minat. --}}
     @php $slides = $this->slides; @endphp
     @if ($slides)
     <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8"
@@ -15,11 +14,27 @@
             <div class="-mx-2 overflow-hidden">
                 <div class="flex transition-transform duration-700 ease-out" :style="`transform: translateX(-${i * (100 / per)}%)`">
                     @foreach ($slides as $k => $s)
-                        <a href="{{ $s['href'] }}" wire:navigate wire:key="slide-{{ $k }}" class="group block w-full shrink-0 px-2 md:w-1/2">
-                            <div class="relative aspect-[20/11] overflow-hidden rounded-2xl bg-ink-100 shadow-[var(--shadow-lift)]">
-                                <img src="{{ $s['image'] }}" alt="{{ $s['alt'] }}" class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" @if ($k > 1) loading="lazy" @endif>
+                        <div wire:key="slide-{{ $k }}" class="w-full shrink-0 px-2 md:w-1/2">
+                            <div class="relative flex aspect-[20/11] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-800 via-purple-700 to-pink-700 p-4 text-white shadow-[var(--shadow-lift)] sm:p-6">
+                                <div class="ms-dots pointer-events-none absolute inset-0 opacity-20"></div>
+                                <div class="relative grid min-h-0 flex-1 grid-cols-3 gap-2 sm:gap-3">
+                                    @foreach ($s['products'] as $product)
+                                        <a href="{{ route('product.detail', ['product' => $product, 'from' => route('home')]) }}" wire:navigate
+                                           class="block min-h-0 overflow-hidden rounded-xl border-2 border-white/80 bg-white shadow-lg transition hover:-translate-y-1 {{ $s['products']->count() === 1 ? 'col-start-2' : '' }}"
+                                           title="{{ $product->product_name }}" aria-label="Lihat {{ $product->product_name }}">
+                                            <img src="{{ $product->primaryImage->url }}" alt="{{ $product->product_name }}" class="h-full w-full object-cover" loading="lazy">
+                                        </a>
+                                    @endforeach
+                                </div>
+                                <div class="relative mt-3 flex items-end justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold text-white/85 sm:text-sm">{{ $s['subtitle'] }}</p>
+                                        <h2 class="text-lg font-black leading-tight sm:text-2xl">{{ $s['title'] }}</h2>
+                                    </div>
+                                    <a href="{{ $s['kind'] === 'popular' ? route('catalog', ['urut' => 'rating']) : ($s['kind'] === 'preorder' ? route('catalog', ['status' => 'pre_order']) : ($s['kind'] === 'latest' ? route('catalog', ['urut' => 'terbaru']) : route('catalog', ['fandom' => $s['fandom_id']]))) }}" wire:navigate class="shrink-0 rounded-full bg-white px-3 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-50 sm:text-sm">Lihat semua</a>
+                                </div>
                             </div>
-                        </a>
+                        </div>
                     @endforeach
                 </div>
             </div>

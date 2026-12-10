@@ -19,9 +19,6 @@
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-2xl font-extrabold tracking-tight text-ink-900">{{ $artist->shop_name }}</h1>
-                            @if ($artist->rating >= 4.5 && $artist->rating_count >= 3)
-                                <span class="ms-chip-ready"><x-icon name="shield" class="h-3.5 w-3.5" /> Toko terpercaya</span>
-                            @endif
                         </div>
                         <p class="mt-0.5 text-sm text-ink-500">oleh {{ $artist->user->name }} · bergabung {{ $artist->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('M Y') }}</p>
 

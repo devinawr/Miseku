@@ -23,40 +23,75 @@ class Home extends Component
 {
     private const WITH = ['primaryImage', 'openBatch', 'artistProfile', 'merchandiseType', 'character.fandom'];
 
-    /**
-     * Slide banner = gambar jadi (seperti banner toko hobi), 2 per layar di desktop.
-     * File di public/img/banner/ (lihat README.txt di folder itu):
-     *   preorder.jpg · fandom-{slug}.jpg (satu per fandom) · baru.jpg · artis.jpg
-     * Urutan: pre-order → fandom favorit user → fandom lain (terbanyak produk) → baru → artis.
-     * Slide yang filenya tidak ada dilewati.
-     */
+    /** Banner populer, PO terbuka, produk terbaru, dan fandom sesuai profil minat. */
     #[Computed]
     public function slides(): array
     {
-        $slides = [];
-        $add = function (?string $image, string $alt, string $href) use (&$slides) {
-            if ($image) {
-                $slides[] = ['image' => $image, 'alt' => $alt, 'href' => $href];
+        $ownShop = Auth::check() ? Auth::user()->artistProfile?->id : null;
+        $base = fn () => Product::visible()->with(self::WITH)
+            ->whereHas('primaryImage', fn ($q) => $q->whereNotNull('url')->where('url', '!=', ''))
+            ->when($ownShop, fn ($q) => $q->where('artist_profile_id', '!=', $ownShop))
+            ->orderByDesc('rating')->orderByDesc('rating_count')
+            ->orderByDesc('created_at')->orderByDesc('id');
+
+        $fandomGroups = [];
+        if (Auth::check()) {
+            // Gunakan sinyal fandom dari profil CBF yang sudah ada, bukan path gambar tetap.
+            $interest = app(ContentBasedRecommender::class)->profile(Auth::user())['fandom'] ?? [];
+            arsort($interest);
+            $fandoms = Fandom::active()->whereIn('id', array_keys($interest))->get()->keyBy('id');
+            foreach ($interest as $id => $weight) {
+                if ($weight <= 0 || ! isset($fandoms[$id])) continue;
+                $products = $base()->whereHas('character', fn ($q) => $q->where('fandom_id', $id))->take(30)->get()
+                    ->filter(fn (Product $p) => filled($p->primaryImage?->url))->values();
+                if ($products->isEmpty()) continue;
+                $fandomGroups[] = ['id' => (int) $id, 'name' => $fandoms[$id]->fandom_name, 'products' => $products];
+                if (count($fandomGroups) >= 1) break;
             }
+        }
+
+        $popular = $base()->take(30)->get();
+        $preorders = $base()->where('availability_type', 'pre_order')
+            ->whereHas('batches', fn ($query) => $query->open())
+            ->take(30)->get();
+        // Produk yang paling baru dibuat; tidak perlu mengubah struktur database.
+        $latest = $base()->reorder()->orderByDesc('created_at')->orderByDesc('id')->take(30)->get();
+        return self::composeBannerSlides($fandomGroups, $popular, $preorders, $latest, (int) now('Asia/Jakarta')->format('z'));
+    }
+
+    /** Maksimal tiga foto per banner; kategori kosong tidak ditampilkan. */
+    public static function composeBannerSlides(array $fandomGroups, Collection $popular, Collection $preorders, Collection $latest, int $day): array
+    {
+        $select = static function (Collection $items) use ($day): Collection {
+            $items = $items->filter(fn (Product $p) => filled($p->primaryImage?->url))->unique('id')->values();
+            if ($items->isEmpty()) return $items;
+            $offset = $day % $items->count();
+            return $items->slice($offset)->concat($items->take($offset))->take(3)->values();
         };
 
-        $hasPo = Product::visible()->where('availability_type', 'pre_order')
-            ->whereHas('batches', fn ($q) => $q->open())->exists();
-        if ($hasPo) {
-            $add(Fandom::publicImage('img/banner/preorder'), 'Pre-order dibuka — bisa DP dulu', route('catalog', ['status' => 'pre_order']));
+        $slides = [];
+        $products = $select($popular);
+        if ($products->isNotEmpty()) {
+            $slides[] = ['products' => $products, 'title' => 'Produk populer',
+                'subtitle' => 'Pilihan berdasarkan rating produk', 'kind' => 'popular', 'fandom_id' => null];
         }
-
-        $fav = $this->favoriteIds();
-        $this->fandomPopuler
-            ->sortBy(fn ($f) => $fav->contains($f->id) ? 0 : 1, SORT_REGULAR, false)
-            ->each(fn ($f) => $add($f->banner_url, $f->fandom_name . ' — merch collection', route('catalog', ['fandom' => $f->id])));
-
-        $add(Fandom::publicImage('img/banner/baru'), 'Produk baru', route('catalog'));
-
-        if (! Auth::check() || Auth::user()->role === 'buyer') {
-            $add(Fandom::publicImage('img/banner/artis'), 'Buka toko di Miseku', Auth::check() ? route('account', ['tab' => 'toko']) : route('register'));
+        $products = $select($preorders);
+        if ($products->isNotEmpty()) {
+            $slides[] = ['products' => $products, 'title' => 'Pre-order dibuka',
+                'subtitle' => 'Temukan pre-order yang sedang dibuka', 'kind' => 'preorder', 'fandom_id' => null];
         }
-
+        $products = $select($latest);
+        if ($products->isNotEmpty()) {
+            $slides[] = ['products' => $products, 'title' => 'Produk terbaru',
+                'subtitle' => 'Merch yang baru hadir di Miseku', 'kind' => 'latest', 'fandom_id' => null];
+        }
+        foreach ($fandomGroups as $group) {
+            $products = $select($group['products']);
+            if ($products->isEmpty()) continue;
+            $slides[] = ['products' => $products, 'title' => $group['name'],
+                'subtitle' => 'Merch sesuai minatmu', 'kind' => 'fandom', 'fandom_id' => $group['id']];
+            break;
+        }
         return $slides;
     }
 
