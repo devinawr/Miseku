@@ -6,6 +6,7 @@
         ['studio.batches', 'Batch PO', 'clock'],
         ['studio.custom', 'Custom', 'sparkles'],
         ['studio.polls', 'Voting', 'chart'],
+        ['community', 'Komunitas', 'chat'],
         ['studio.events', 'Event & booth', 'calendar'],
         ['studio.proposals', 'Usulan saya', 'pencil'],
         ['studio.scan', 'Scan QR', 'qr'],
