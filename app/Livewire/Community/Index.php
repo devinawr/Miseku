@@ -31,7 +31,7 @@ class Index extends Component
             $row->delete();
             $this->dispatch('toast', message: 'Keluar dari komunitas.');
         } else {
-            FandomMember::create(['fandom_id' => $fandomId, 'user_id' => Auth::id(), 'role' => 'member', 'joined_at' => now()]);
+            FandomMember::create(['fandom_id' => $fandomId, 'user_id' => Auth::id(), 'joined_at' => now()]);
             $this->dispatch('toast', message: 'Bergabung! Kamu akan dikabari produk baru dari fandom ini.');
         }
     }

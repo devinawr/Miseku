@@ -55,9 +55,12 @@ Route::middleware('auth')->group(function () {
             $order = $case->order;
         } elseif (in_array($file->source_table, ['order_shipping_proof', 'order_custom_product'], true)) {
             $order = \App\Models\CustomerOrder::with('artistProfile')->findOrFail($file->source_id);
-        } else abort(404);
+        } else {
+            abort(404);
+        }
         abort_unless(Auth::user()->isAdmin() || $order->buyer_id === Auth::id() || $order->artistProfile?->user_id === Auth::id(), 404);
         abort_unless(str_starts_with($file->url, 'order-proofs/') && \Illuminate\Support\Facades\Storage::disk('local')->exists($file->url), 404);
+
         return \Illuminate\Support\Facades\Storage::disk('local')->response($file->url, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     })->name('orders.proof');
     Route::get('/notifikasi', Livewire\Notifications::class)->name('notifications');
@@ -98,13 +101,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/', Livewire\Admin\Dashboard::class)->name('dashboard');
     Route::get('/persetujuan', Livewire\Admin\MasterApproval::class)->name('approvals');
     Route::get('/pengguna', Livewire\Admin\Users::class)->name('users');
-    Route::get('/pengguna/bukti/{logId}', function (int $logId) {
-        $log = \Illuminate\Support\Facades\DB::table('user_moderation_log')->where('id', $logId)->first();
-        $path = $log ? \App\Models\FileUpload::where('source_table', 'user_moderation_evidence')->where('source_id', $log->id)->orderBy('id')->value('url') : null;
-        abort_unless($path && str_starts_with($path, 'moderation-evidence/'), 404);
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($path), 404);
-        return \Illuminate\Support\Facades\Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
-    })->whereNumber('logId')->name('user-evidence');
     Route::get('/produk', Livewire\Admin\Products::class)->name('products');
     Route::get('/atribut', Livewire\Admin\Attributes::class)->name('attributes');
     Route::get('/transaksi', Livewire\Admin\Transactions::class)->name('transactions');

@@ -43,14 +43,16 @@ class TopicPage extends Component
 
     public string $reportNote = '';
 
-    private function role(): ?string
-    {
-        if (! Auth::check()) {
-            return null;
-        }
-
-        return FandomMember::where('fandom_id', $this->topic->fandom_id)->where('user_id', Auth::id())->value('role');
+   private function role(): ?string
+{
+    if (! Auth::check()) {
+        return null;
     }
+
+    return FandomMember::where('fandom_id', $this->topic->fandom_id)
+        ->where('user_id', Auth::id())
+        ->exists() ? 'member' : null;
+}
 
     public function reply(int $id): void
     {

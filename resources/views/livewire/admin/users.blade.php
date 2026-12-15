@@ -47,20 +47,9 @@
             </div>
         </section>
     @endif
-    @if ($moderationTargetId)
-        <form wire:submit="deactivate" class="ms-card mb-5 space-y-3 p-5">
-            <h2 class="font-extrabold">Nonaktifkan akun: {{ $users->firstWhere('id', $moderationTargetId)?->name ?? 'pengguna' }}</h2>
-            <label class="block"><span class="ms-label">Alasan <span class="text-red-600">*</span></span><textarea wire:model="moderationReason" class="ms-input" maxlength="1000" required></textarea></label>
-            @error('moderationReason')<p class="ms-error">{{ $message }}</p>@enderror
-            <label class="block"><span class="ms-label">Foto bukti (opsional, maks. 4 MB)</span><input type="file" wire:model="moderationPhoto" accept="image/*" class="block text-sm"></label>
-            @error('moderationPhoto')<p class="ms-error">{{ $message }}</p>@enderror
-            <button type="submit" class="ms-btn-danger" wire:loading.attr="disabled">Nonaktifkan akun</button>
-            <button type="button" wire:click="$set('moderationTargetId', null)" class="ms-btn-ghost">Batal</button>
-        </form>
-    @endif
     <div class="ms-card overflow-x-auto">
-        <table class="w-full min-w-[1100px] text-sm">
-            <thead class="bg-ink-50 text-left text-xs font-bold text-ink-500 uppercase"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Peran</th><th class="px-4 py-3">Rating</th><th class="px-4 py-3">Saldo artis</th><th class="px-4 py-3">Pesanan</th><th class="px-4 py-3">Status</th><th></th></tr></thead>
+        <table class="w-full min-w-[1000px] text-sm">
+            <thead class="bg-ink-50 text-left text-xs font-bold text-ink-500 uppercase"><tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Peran</th><th class="px-4 py-3">Rating</th><th class="px-4 py-3">Saldo artis</th><th class="px-4 py-3">Pesanan</th><th class="px-4 py-3">Status</th></tr></thead>
             <tbody class="divide-y divide-ink-100">
                 @foreach ($users as $u)
                     <tr wire:key="u-{{ $u->id }}">
@@ -79,19 +68,10 @@
                                 <p>Saldo tersedia: <x-rupiah :value="$u->artistProfile->available_balance" /></p>
                                 <p>Pengajuan diproses: <x-rupiah :value="$saldo['pending_withdrawal']" /></p>
                                 @if ($saldo['waiting_other'] > 0)<p class="text-amber-700">Sebagian dana masih dalam proses: <x-rupiah :value="$saldo['waiting_other']" />.</p>@endif
-                            @else — @endif
+                            @else - @endif
                         </td>
                         <td class="px-4 py-3">{{ $u->orders_count }}</td>
                         <td class="px-4 py-3"><span class="ms-chip {{ $u->is_active ? 'ms-chip-ready' : 'bg-red-50 text-red-600' }}">{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
-                        <td class="px-4 py-3 text-right">
-                            @if ($u->role !== 'admin')
-                                @if ($u->is_active)<button type="button" wire:click="startDeactivation({{ $u->id }})" class="ms-btn-ghost !py-1.5 text-xs">Nonaktifkan</button>
-                                @else
-                                    <button type="button" wire:click="reactivate({{ $u->id }})" wire:confirm="Aktifkan kembali akun ini?" class="ms-btn-ghost !py-1.5 text-xs">Aktifkan</button>
-                                    @if ($log = $moderation->get($u->id))<p class="mt-1 text-left text-xs text-ink-500">Alasan: {{ $log->reason }} @if ($log->has_evidence)<a href="{{ route('admin.user-evidence', $log->id) }}" class="ms-link">Lihat bukti</a>@endif</p>@endif
-                                @endif
-                            @endif
-                        </td>
                     </tr>
                 @endforeach
             </tbody>

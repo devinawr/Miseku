@@ -12,7 +12,7 @@ class TrackTransaksi extends Model
 
     const UPDATED_AT = null;
 
-    protected $fillable = ['user_id', 'customer_order_id', 'title', 'body', 'notification_type', 'is_read', 'email_status'];
+    protected $fillable = ['user_id', 'customer_order_id', 'title', 'body', 'notification_type', 'is_read'];
 
     protected function casts(): array
     {

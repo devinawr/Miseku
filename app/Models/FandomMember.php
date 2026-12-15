@@ -11,7 +11,7 @@ class FandomMember extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['fandom_id', 'user_id', 'role', 'joined_at'];
+    protected $fillable = ['fandom_id', 'user_id', 'joined_at'];
 
     protected function casts(): array
     {
