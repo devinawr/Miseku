@@ -63,7 +63,7 @@
                     <div class="grid gap-3 px-5 py-4 text-sm lg:grid-cols-2 lg:items-start" wire:key="rf-{{ $r->id }}">
                         <div class="min-w-0 flex-1 space-y-1">
                             <p class="break-words"><b><x-rupiah :value="$r->amount" /></b> ke {{ $r->order?->buyer?->name }} ({{ $r->order?->buyer?->email }}) · <a href="{{ route('orders.show', $r->order) }}" wire:navigate class="ms-link font-mono text-xs">{{ $r->order?->order_code }}</a></p>
-                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : 'Midtrans API' }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB · {{ $r->status_label }}</p>
+                            <p class="text-xs text-ink-500">{{ $r->refund_method === 'manual_transfer' ? 'Transfer manual' : ($r->refund_method ?: '-') }} · {{ $r->created_at->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') }} WIB · {{ $r->status_label }}</p>
                             @if ($manualPending)
                                 <p class="text-xs {{ $refundReadyAt && now()->gte($refundReadyAt) ? 'text-emerald-700' : 'text-amber-700' }}">{{ $refundReadyAt ? (now()->gte($refundReadyAt) ? 'Memenuhi batas waktu sejak pembayaran.' : 'Transfer dapat dilakukan mulai ' . $refundReadyAt->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i') . ' WIB.') : 'Waktu pembayaran atau kalender kerja belum tersedia; periksa data pembayaran.' }}</p>
                                 @if ($r->refundBankAccount)
